@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Website: the app's old paths (`/uebersicht`, `/einstellungen/…`, `/datenschutz`, …) redirect to the app's address (`SUMS_APP_URL`).
+- Dependency updates, including Next.js 16.4.6.
+
 ## 1.0.0
 
 First public release.
