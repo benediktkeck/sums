@@ -1948,6 +1948,242 @@
     background: var(--hover);
     color: var(--fg);
   }
+  /* date picker */
+  .dp-field {
+    justify-content: space-between;
+    gap: 8px;
+    padding-right: 5px;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.1s;
+  }
+  button.dp-field {
+    padding-right: 14px;
+  }
+  .dp-field:hover {
+    border-color: var(--line-3);
+  }
+  .dp-field:focus-visible,
+  .dp-field:has(input:focus),
+  .dp-field[data-open],
+  .dp-field[data-state="open"] {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent);
+  }
+  .dp-field input {
+    flex: 1;
+    width: 0;
+    height: 100%;
+    background: transparent;
+    outline: none;
+  }
+  .dp-field input::placeholder {
+    color: var(--fg-3);
+  }
+  .dp-field input[aria-invalid] {
+    color: var(--neg);
+  }
+  .dp-field svg {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    color: var(--fg-3);
+  }
+  .dp-open {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+  }
+  .dp-open:hover {
+    background: var(--hover);
+  }
+  .dp-open:hover svg {
+    color: var(--fg);
+  }
+  .dp {
+    --cell: 38px;
+    z-index: 60;
+    width: calc(7 * var(--cell) + 26px);
+    padding: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line-2);
+    border-radius: 14px;
+    box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.2);
+    animation: xsel-in 0.12s ease-out;
+    outline: none;
+    user-select: none;
+  }
+  .dp button:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+  }
+  .dp-head {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-bottom: 6px;
+  }
+  .dp-caption {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    margin-right: auto;
+    padding: 0 8px 0 10px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .dp-caption svg {
+    width: 15px;
+    height: 15px;
+    color: var(--fg-3);
+    transition: transform 0.15s;
+  }
+  .dp-caption[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .dp-nav {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    color: var(--fg-2);
+  }
+  .dp-nav svg {
+    width: 18px;
+    height: 18px;
+  }
+  .dp-caption:hover,
+  .dp-nav:enabled:hover {
+    background: var(--hover);
+  }
+  .dp button:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .dp-grid {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  .dp-wd {
+    height: 28px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--fg-3);
+  }
+  .dp-day {
+    padding: 0;
+    height: var(--cell);
+  }
+  .dp-btn {
+    width: calc(var(--cell) - 2px);
+    height: calc(var(--cell) - 2px);
+    margin: auto;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    font-size: 14.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .dp-btn:enabled:hover,
+  .dp-months button:enabled:hover {
+    background: var(--hover);
+  }
+  .dp-day.is-out .dp-btn {
+    color: var(--fg-3);
+    opacity: 0.55;
+  }
+  .dp-day.is-today .dp-btn,
+  .dp-months button[data-today] {
+    color: var(--brand);
+    font-weight: 650;
+  }
+  .dp-day.is-sel .dp-btn,
+  .dp-months button[aria-pressed="true"] {
+    background: var(--brand);
+    color: #fff;
+    font-weight: 650;
+    opacity: 1;
+  }
+  /* As tall as the weekday row plus six weeks, so switching doesn't move anything. */
+  .dp-months {
+    height: calc(28px + 6 * var(--cell));
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .dp-months button {
+    border-radius: 9px;
+    font-size: 14.5px;
+  }
+  .dp-foot {
+    display: flex;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .dp-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(0 0 0 / 0.6);
+    animation: dp-fade 0.15s ease-out;
+  }
+  .dp-sheet {
+    --cell: 46px;
+    position: fixed;
+    inset: auto 0 0;
+    width: auto;
+    max-width: 440px;
+    max-height: 100dvh;
+    overflow-y: auto;
+    margin-inline: auto;
+    padding: 18px 16px calc(14px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 18px 18px 0 0;
+    animation: dp-up 0.2s ease-out;
+  }
+  .dp-sheet .dp-nav,
+  .dp-sheet .dp-caption,
+  .dp-sheet .dp-foot .btn {
+    height: 44px;
+  }
+  .dp-sheet .dp-nav {
+    width: 44px;
+  }
+  .dp-sheet .dp-btn {
+    font-size: 16px;
+  }
+  .dp-title {
+    padding: 0 10px 4px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--fg-3);
+  }
+  /* Landscape phones */
+  @media (max-height: 480px) {
+    .dp-sheet {
+      --cell: 36px;
+    }
+  }
+  @keyframes dp-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dp-up {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+  }
   .xsel-menu {
     z-index: 60;
     min-width: var(--radix-select-trigger-width);

@@ -8,6 +8,7 @@ import { INTERVAL_LABEL, newId, removeItem } from "@sums/core/model/ops";
 import { contractStatus, nextDueDate } from "@sums/core/engine/schedule";
 import type { Contract, Expense, Income, SavingsBucket, VariableCost } from "@sums/core/model/schema";
 import { carOf, commuteFuelCost } from "@sums/core/engine/calculate";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Select } from "@/components/ui/select";
 import { usePlan } from "./plan-provider";
 import { useToday } from "./expense-dates";
@@ -154,14 +155,7 @@ function DueField({
   return (
     <div className="row2">
       <Field label={label} hint="optional" htmlFor={id}>
-        <input
-          {...NO_AUTOFILL}
-          id={id}
-          type="date"
-          className="field"
-          value={value ?? ""}
-          onChange={(e) => onChange(ISO_DATE.test(e.target.value) ? e.target.value : null)}
-        />
+        <DatePicker id={id} label={label} value={value} onChange={onChange} clearable />
       </Field>
       <div className="flex items-end pb-2.5">
         {value && (
@@ -211,7 +205,7 @@ function ContractFields({ value, onChange, onAdd }: { value: ContractDraft | nul
       </div>
       <div className="row2">
         <Field label="Laufzeit bis" htmlFor="exp-term-end">
-          <input {...NO_AUTOFILL} id="exp-term-end" type="date" className="field" value={value.termEnd} onChange={(e) => set({ termEnd: e.target.value })} />
+          <DatePicker id="exp-term-end" label="Laufzeit bis" value={value.termEnd || null} onChange={(date) => set({ termEnd: date ?? "" })} />
         </Field>
         <Field label="Danach" htmlFor="exp-after">
           <Select id="exp-after" value={value.after} options={AFTER_OPTIONS} onChange={(v) => set({ after: v as Contract["after"] })} />

@@ -59,7 +59,7 @@ Run `pnpm test`, `pnpm typecheck` and `pnpm lint` before committing.
 - The `simulations` SQLite table and IndexedDB store belong to a money-flow board that is not part of v1. Leave them untouched so boards from earlier installs survive.
 - Analytics events go through a typed `track()` and are declared in the app's `AnalyticsEvents` or the website's `WebEvents`. Never put plan content in them (amounts, names, labels, notes): only types, schema field names, enum values and counts. Plan edits are tracked automatically from the diff in `update()`; add explicit events only for things that aren't plan edits. A new kind of data collection means updating `apps/app/src/app/(public)/datenschutz/page.tsx`.
 - Text inputs spread `NO_AUTOFILL` (`apps/app/src/lib/no-autofill.ts`) so password managers leave budget fields alone.
-- Custom dropdowns use `components/ui/select.tsx`; don't add native `<select>`. Color choices use `components/ui/color-picker.tsx`; don't add native `<input type="color">`.
+- Custom dropdowns use `components/ui/select.tsx`; don't add native `<select>`. Color choices use `components/ui/color-picker.tsx`; don't add native `<input type="color">`. Dates use `components/ui/date-picker.tsx`; don't add native `<input type="date">`.
 - Design tokens live in `packages/ui/src/styles/base.css`; app component classes in `apps/app/src/app/globals.css` (`@layer components`), website classes in `apps/web/src/app/globals.css`. Reuse tokens for new pages.
 - Test data must be synthetic. `local/`, `data/`, `*.db` are gitignored.
 
