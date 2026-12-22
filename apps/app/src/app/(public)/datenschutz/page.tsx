@@ -63,7 +63,7 @@ async function PrivacyText() {
             die Websitedaten dieser Seite in deinem Browser löschst. Sicherungsdateien, die du herunterlädst, liegen nur dort, wo du sie speicherst.
           </p>
           <p>
-            Außerdem merkt sich der Browser ein paar Einstellungen im lokalen Speicher, etwa die Monats- oder Jahresansicht und ob die ersten Schritte
+            Außerdem merkt sich der Browser ein paar Einstellungen im lokalen Speicher, etwa die Monats- oder Jahresansicht, Testbuchungen im Kalender und ob die ersten Schritte
             ausgeblendet sind. Sie sind für die von dir gewünschte Funktion nötig und werden nicht übertragen (§ 25 Abs. 2 Nr. 2 TDDDG).
           </p>
         </>

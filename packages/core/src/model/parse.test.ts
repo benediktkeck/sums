@@ -14,6 +14,10 @@ function v2Doc() {
     return { ...p, consumption: car.consumption, fuelType: car.fuelType };
   });
   delete doc.cars;
+  for (const e of doc.expenses) {
+    delete e.dueDate;
+    delete e.contract;
+  }
   return doc;
 }
 
@@ -36,6 +40,22 @@ describe("parsePlan", () => {
     for (const s of v1.savings) delete s.accountId;
     const plan = parsePlan(v1);
     expect(plan).toEqual(referencePlan());
+  });
+  it("migrates v5 documents: no dates, no contracts and no balance", () => {
+    const v5 = JSON.parse(JSON.stringify(referencePlan()));
+    v5.schemaVersion = 5;
+    for (const e of v5.expenses) {
+      delete e.dueDate;
+      delete e.contract;
+    }
+    for (const i of [...v5.incomes, ...v5.savings]) delete i.dueDate;
+    for (const key of ["balance", "allowanceDate", "surplusDate"]) delete v5.settings[key];
+    expect(parsePlan(v5)).toEqual(referencePlan());
+  });
+  it("rejects malformed dates", () => {
+    const bad = JSON.parse(JSON.stringify(referencePlan()));
+    bad.expenses[0].dueDate = "1.1.2027";
+    expect(() => parsePlan(bad)).toThrow();
   });
   it("migrates v4 documents: equal split, commute module on only when it is used", () => {
     const v4 = JSON.parse(JSON.stringify(referencePlan()));

@@ -11,8 +11,8 @@ function change(before: Plan, mutate: (d: Plan) => void, skipped: string[] = [])
   return planChangeEvents(before, after, skipped);
 }
 
-const income = (id: string, amount = 1000) => ({ id, label: "Gehalt", personId: null, amount, active: true, condition: null });
-const expense = (id: string) => ({ id, name: "Miete", provider: "", amount: 900, interval: "yearly" as const, categoryId: null, active: true, condition: null, notes: "" });
+const income = (id: string, amount = 1000) => ({ id, label: "Gehalt", personId: null, amount, active: true, condition: null, dueDate: null });
+const expense = (id: string) => ({ id, name: "Miete", provider: "", amount: 900, interval: "yearly" as const, categoryId: null, active: true, condition: null, notes: "", dueDate: null, contract: null });
 
 describe("planChangeEvents", () => {
   it("reports created items with their kind, never their content", () => {

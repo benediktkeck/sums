@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import {
+  CalendarDays,
   CircleAlert,
   Compass,
   Ellipsis,
@@ -255,6 +256,7 @@ function TopBar({ onPreview }: { onPreview?: () => void }) {
   const { name } = useAppConfig();
   const nav = [
     { href: "/uebersicht", label: "Übersicht", icon: House },
+    { href: "/kalender", label: "Kalender", icon: CalendarDays },
     { href: "/fixkosten", label: "Fixkosten", icon: Receipt },
     { href: "/einkommen", label: "Einkommen", icon: Wallet },
     { href: "/variable", label: "Variable Kosten", icon: Fuel },
@@ -300,12 +302,13 @@ function MobileNav() {
   const { auth } = useAppConfig();
   const tabs = [
     { href: "/uebersicht", label: "Übersicht", icon: House },
+    { href: "/kalender", label: "Kalender", icon: CalendarDays },
     { href: "/fixkosten", label: "Fixkosten", icon: Receipt },
     { href: "/einkommen", label: "Einkommen", icon: Wallet },
-    { href: "/ruecklagen", label: "Rücklagen", icon: PiggyBank },
   ];
   const more = [
     { href: "/variable", label: "Variable Kosten", icon: Fuel },
+    { href: "/ruecklagen", label: "Rücklagen", icon: PiggyBank },
     { href: "/sparkonten", label: "Sparkonten", icon: Landmark },
     { href: "/einstellungen", label: "Einstellungen", icon: Settings },
     { href: "/verlauf", label: "Verlauf & Speicherstände", icon: History },

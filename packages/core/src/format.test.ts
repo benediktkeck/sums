@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDelta, formatEur, parseAmount } from "./format";
+import { formatDate, formatDaysAhead, formatDelta, formatEur, parseAmount } from "./format";
 
 describe("format", () => {
   it("formats euros in de-DE", () => {
@@ -18,5 +18,16 @@ describe("format", () => {
     expect(parseAmount("1.500")).toBe(1500);
     expect(parseAmount("")).toBeNull();
     expect(parseAmount("abc")).toBeNull();
+  });
+});
+
+describe("formatDate", () => {
+  it("formats calendar days the German way, dropping the year when it matches", () => {
+    expect(formatDate("2026-11-30")).toBe("30.11.2026");
+    expect(formatDate("2026-11-30", "2026-11-29")).toBe("30.11.");
+    expect(formatDate("2027-01-01", "2026-11-29")).toBe("01.01.2027");
+    expect(formatDaysAhead(0)).toBe("heute");
+    expect(formatDaysAhead(1)).toBe("morgen");
+    expect(formatDaysAhead(21)).toBe("in 21 Tagen");
   });
 });

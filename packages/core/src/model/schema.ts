@@ -4,11 +4,14 @@ import { z } from "zod";
  * The whole plan is a single JSON document. Bump SCHEMA_VERSION and add a
  * migration in `parse.ts` whenever the shape changes incompatibly.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 const id = z.string().min(1);
 const money = z.number().finite();
 const nonNegative = z.number().finite().min(0);
+
+/** A calendar day without time zone, `YYYY-MM-DD`. */
+export const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const intervalSchema = z.enum(["monthly", "quarterly", "half-yearly", "yearly"]);
 export type Interval = z.infer<typeof intervalSchema>;
@@ -49,6 +52,8 @@ export const incomeSchema = z.object({
   amount: money,
   active: z.boolean(),
   condition: conditionSchema.nullable(),
+  /** One date it arrives; it repeats every month. */
+  dueDate: isoDateSchema.nullable(),
 });
 export type Income = z.infer<typeof incomeSchema>;
 
@@ -58,6 +63,27 @@ export const categorySchema = z.object({
   color: z.string(),
 });
 export type Category = z.infer<typeof categorySchema>;
+
+export const noticeUnitSchema = z.enum(["days", "weeks", "months"]);
+export type NoticeUnit = z.infer<typeof noticeUnitSchema>;
+
+/**
+ * What happens when the term ends: it simply ends, it becomes cancellable
+ * monthly, or it renews for another year.
+ */
+export const contractAfterSchema = z.enum(["ends", "monthly", "yearly"]);
+export type ContractAfter = z.infer<typeof contractAfterSchema>;
+
+/** Contract term of a fixed cost, used to show until when it can be cancelled. */
+export const contractSchema = z.object({
+  /** Last day of the (minimum) term. */
+  termEnd: isoDateSchema,
+  /** Notice period (Kündigungsfrist); ignored when the contract just ends. */
+  noticeAmount: z.number().int().min(0),
+  noticeUnit: noticeUnitSchema,
+  after: contractAfterSchema,
+});
+export type Contract = z.infer<typeof contractSchema>;
 
 export const expenseSchema = z.object({
   id,
@@ -69,6 +95,9 @@ export const expenseSchema = z.object({
   active: z.boolean(),
   condition: conditionSchema.nullable(),
   notes: z.string(),
+  /** One date the payment is due; it repeats with the interval, before and after this date. */
+  dueDate: isoDateSchema.nullable(),
+  contract: contractSchema.nullable(),
 });
 export type Expense = z.infer<typeof expenseSchema>;
 
@@ -92,6 +121,8 @@ export const savingsBucketSchema = z.object({
   condition: conditionSchema.nullable(),
   /** Savings account the monthly amount is transferred to. */
   accountId: id.nullable(),
+  /** One date it is transferred; it repeats every month. */
+  dueDate: isoDateSchema.nullable(),
 });
 export type SavingsBucket = z.infer<typeof savingsBucketSchema>;
 
@@ -156,6 +187,10 @@ export type Switch = z.infer<typeof switchSchema>;
 export const splitModeSchema = z.enum(["equal", "income", "none"]);
 export type SplitMode = z.infer<typeof splitModeSchema>;
 
+/** The current account's balance at the end of a day; the calendar calculates every later day from it. */
+export const balanceSchema = z.object({ amount: money, date: isoDateSchema });
+export type Balance = z.infer<typeof balanceSchema>;
+
 export const settingsSchema = z.object({
   fuelPriceE10: nonNegative,
   fuelPriceDiesel: nonNegative,
@@ -166,6 +201,11 @@ export const settingsSchema = z.object({
   splitMode: splitModeSchema,
   /** Commute fuel costs (cars, office days, fuel prices) are shown and can be added. */
   commute: z.boolean(),
+  /** Known balance of the current account; null = not entered yet. */
+  balance: balanceSchema.nullable(),
+  /** One date the pocket money and the surplus leave the current account; both repeat every month. */
+  allowanceDate: isoDateSchema.nullable(),
+  surplusDate: isoDateSchema.nullable(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 

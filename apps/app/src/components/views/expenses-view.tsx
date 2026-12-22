@@ -3,6 +3,7 @@
 import { NO_AUTOFILL } from "@/lib/no-autofill";
 import { useMemo, useState } from "react";
 import { CalendarClock, ChevronDown, PiggyBank, Plus, Receipt, Search, X } from "lucide-react";
+import { expenseDates, nextDate } from "@sums/core/engine/schedule";
 import { INTERVAL_DIVISOR, NO_CATEGORY } from "@sums/core/engine/calculate";
 import { formatEur, formatPercent } from "@sums/core/format";
 import { INTERVAL_LABEL, INTERVALS, moveById, newId, removeItem, sortExpenses, type ExpenseSort } from "@sums/core/model/ops";
@@ -11,6 +12,7 @@ import { expensePresets } from "@/lib/onboarding";
 import { SectionIntro } from "../onboarding/section-intro";
 import { ExpenseDialog } from "../dialogs";
 import { ExpenseCols } from "../expense-cols";
+import { DeadlineTag, DueCell, hasDates, useSortByDateParam, useToday } from "../expense-dates";
 import { PageGrid, PageHeader, Wrap } from "../page";
 import { Select } from "@/components/ui/select";
 import { usePlan } from "../plan-provider";
@@ -18,6 +20,7 @@ import { INTERVAL_OPTIONS, IntervalTag } from "../select-options";
 import { Checkbox, CompositionBar, NumberInput, RowMenu, ScenarioToggle, Tip, useDragReorder, useLocalStorageSet, useNewItemShortcut, ValueCell } from "../ui-bits";
 
 type Mode = "category" | "interval" | "all";
+const BY_DATE: ExpenseSort = { key: "date", dir: "asc" };
 type Group = { key: string; name: string; color: string; items: Expense[]; categoryId?: string | null; interval?: Interval };
 
 function swap<T>(arr: T[], i: number, j: number): T[] {
@@ -29,8 +32,12 @@ function swap<T>(arr: T[], i: number, j: number): T[] {
 export function ExpensesView() {
   const { plan, result, update } = usePlan();
   const [query, setQuery] = useState("");
-  const [mode, setMode] = useState<Mode>("category");
-  const [sort, setSort] = useState<ExpenseSort | null>(null);
+  // Arriving from the overview hint: one list, next date first, until the user picks something else.
+  const byDateParam = useSortByDateParam();
+  const [modeState, setMode] = useState<Mode | null>(null);
+  const [sortState, setSort] = useState<ExpenseSort | null | undefined>(undefined);
+  const mode = modeState ?? (byDateParam ? "all" : "category");
+  const sort = sortState !== undefined ? sortState : byDateParam ? BY_DATE : null;
   const [collapsed, toggleCollapsed] = useLocalStorageSet("sums:collapsed");
   const [dialog, setDialog] = useState<{
     id: string | null;
@@ -38,14 +45,21 @@ export function ExpensesView() {
     preset?: Partial<Pick<Expense, "name" | "categoryId" | "interval">>;
   } | null>(null);
   const empty = plan.expenses.length === 0;
+  const today = useToday();
+  const anyDates = plan.expenses.some(hasDates);
 
   useNewItemShortcut(() => setDialog({ id: null }));
 
   const q = query.trim().toLowerCase();
   const visible = useMemo(() => {
     const found = q ? plan.expenses.filter((e) => `${e.name} ${e.provider} ${e.notes}`.toLowerCase().includes(q)) : plan.expenses;
-    return sortExpenses(found, sort, (e) => result.expenses[e.id]?.monthly ?? 0);
-  }, [plan.expenses, q, sort, result.expenses]);
+    return sortExpenses(
+      found,
+      sort,
+      (e) => result.expenses[e.id]?.monthly ?? 0,
+      (e) => (today ? nextDate(expenseDates(e, today)) : null),
+    );
+  }, [plan.expenses, q, sort, result.expenses, today]);
 
   const groups: Group[] = useMemo(() => {
     if (mode === "all") return [{ key: "all", name: "Alle Ausgaben", color: "var(--fg-3)", items: visible }];
@@ -186,13 +200,18 @@ export function ExpensesView() {
                 </button>
               ))}
             </div>
+            {anyDates && sort?.key !== "date" && (
+              <button className="btn ghost only-m !h-8" onClick={() => setSort(BY_DATE)} title="Nächster Termin zuerst: Abbuchung oder Kündigungsfrist" aria-label="Nach Termin sortieren">
+                <CalendarClock />
+              </button>
+            )}
             {sort && (
-              <button className="btn ghost !h-8" onClick={() => setSort(null)} title="Sortierung aufheben, Zeilen lassen sich wieder verschieben">
-                <X /> Manuelle Reihenfolge
+              <button className="btn ghost !h-8" onClick={() => setSort(null)} title="Sortierung aufheben, Zeilen lassen sich wieder verschieben" aria-label="Manuelle Reihenfolge">
+                <X /> <span className="hide-m">Manuelle Reihenfolge</span>
               </button>
             )}
           </div>
-          <ExpenseCols sort={sort} onSort={setSort} />
+          <ExpenseCols sort={sort} onSort={setSort} dated={anyDates} />
 
           {groups.map((g) => {
             const isClosed = !q && mode !== "all" && collapsed.has(g.key);
@@ -257,7 +276,7 @@ export function ExpensesView() {
                       const cat = plan.categories.find((c) => c.id === e.categoryId);
                       const rowProps = sort ? { className: "group relative" } : drag.rowProps(e.id);
                       return (
-                        <div key={e.id} {...rowProps} className={`r r-exp ${active ? "" : "off"} ${st?.reason || override ? "scen" : ""} ${rowProps.className}`}>
+                        <div key={e.id} {...rowProps} className={`r r-exp ${anyDates ? "dated" : ""} ${active ? "" : "off"} ${st?.reason || override ? "scen" : ""} ${rowProps.className}`}>
                           {!sort && drag.handle(e.id, e.name)}
                           {st?.reason ? (
                             <ScenarioToggle status={st} label={e.name} />
@@ -273,10 +292,16 @@ export function ExpensesView() {
                               {mode === "all" && cat && <span className="cdot" style={{ background: cat.color }} />}
                               <span className="truncate">{e.name || "(ohne Namen)"}</span>
                             </span>
+                            <DeadlineTag expense={e} today={today} always={sort?.key === "date"} />
                           </button>
                           <button className="pvc" onClick={() => setDialog({ id: e.id })} tabIndex={-1}>
                             {e.provider || <span className="opacity-40">–</span>}
                           </button>
+                          {anyDates && (
+                            <button className="duec" onClick={() => setDialog({ id: e.id })} tabIndex={-1}>
+                              <DueCell expense={e} today={today} />
+                            </button>
+                          )}
                           <span className="selc">
                             <Select
                               variant="inline"

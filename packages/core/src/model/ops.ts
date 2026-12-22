@@ -288,7 +288,7 @@ export function moveById<T extends { id: string }>(arr: T[], id: string, targetI
   return copy;
 }
 
-export type ExpenseSortKey = "name" | "provider" | "interval" | "amount" | "monthly";
+export type ExpenseSortKey = "name" | "provider" | "interval" | "amount" | "monthly" | "date";
 export type ExpenseSort = { key: ExpenseSortKey; dir: "asc" | "desc" };
 
 /** Next state of a column header click: first direction, the opposite, then back to manual order. */
@@ -298,11 +298,15 @@ export function nextExpenseSort(current: ExpenseSort | null, key: ExpenseSortKey
   return current.dir === first ? { key, dir: first === "asc" ? "desc" : "asc" } : null;
 }
 
-/** Sorted copy; `null` keeps the manual order. Rows without a provider stay last in both directions. */
+/**
+ * Sorted copy; `null` keeps the manual order. Rows without a provider, or
+ * without a date (`date` returns the next one, see `engine/schedule.ts`), stay last in both directions.
+ */
 export function sortExpenses<T extends { name: string; provider: string; interval: Interval; amount: number; id: string }>(
   items: T[],
   sort: ExpenseSort | null,
   monthly: (item: T) => number,
+  date: (item: T) => string | null = () => null,
 ): T[] {
   if (!sort) return items;
   const sign = sort.dir === "asc" ? 1 : -1;
@@ -320,6 +324,12 @@ export function sortExpenses<T extends { name: string; provider: string; interva
         return sign * (a.amount - b.amount);
       case "monthly":
         return sign * (monthly(a) - monthly(b));
+      case "date": {
+        const da = date(a);
+        const db = date(b);
+        if (!da || !db) return Number(!da) - Number(!db);
+        return sign * da.localeCompare(db);
+      }
     }
   });
 }

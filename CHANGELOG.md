@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- New calendar page: how much money should be in the account on any day, up to a year ahead. A month view (or the same month as a list) with the balance of every day, and a small curve for the coming months. Drag a payment to another day, try out a one-off booking, or flip a scenario and see the lowest point move. Part of the balance is marked as reserved for coming quarterly and yearly bills.
+- Income and savings can get a payment date too. Whatever has no date, like groceries, is taken off once a week.
+- Fixed costs can get a due date and a contract term (term end, notice period, what happens afterwards). The list has a column for the next payment that sorts by date, marks contracts that have to be cancelled soon, and the overview lists what is due or has to be cancelled in the next 30 days.
+
 ## 1.0.1
 
 - Website: the app's old paths (`/uebersicht`, `/einstellungen/…`, `/datenschutz`, …) redirect to the app's address (`SUMS_APP_URL`).

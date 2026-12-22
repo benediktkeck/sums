@@ -13,7 +13,7 @@ export function initials(name: string): string {
   return (parts[0]?.[0] ?? "?").toUpperCase();
 }
 
-const SOFT_POS = "color-mix(in srgb, var(--pos) 50%, var(--panel))";
+export const SOFT_POS = "color-mix(in srgb, var(--pos) 50%, var(--panel))";
 
 type AllowanceState = "none" | "partial" | "full" | "capped";
 

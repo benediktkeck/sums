@@ -28,6 +28,8 @@ export function referencePlan(): Plan {
     active,
     condition: null,
     notes: "",
+    dueDate: null,
+    contract: null,
     ...extra,
   });
   const carB = { condition: { switchId: "sw-car", when: "off" as const } };
@@ -43,10 +45,10 @@ export function referencePlan(): Plan {
       { id: "car-p-b", name: "Auto Person B", consumption: 5, fuelType: "e10" },
     ],
     incomes: [
-      { id: "inc-a", label: "Person A", personId: "p-a", amount: 3100, active: true, condition: null },
-      { id: "inc-b", label: "Person B", personId: "p-b", amount: 2400, active: true, condition: null },
-      { id: "inc-parental", label: "Elterngeld", personId: null, amount: 1500, active: false, condition: null },
-      { id: "inc-child", label: "Kindergeld", personId: null, amount: 255, active: false, condition: null },
+      { id: "inc-a", label: "Person A", personId: "p-a", amount: 3100, active: true, condition: null, dueDate: null },
+      { id: "inc-b", label: "Person B", personId: "p-b", amount: 2400, active: true, condition: null, dueDate: null },
+      { id: "inc-parental", label: "Elterngeld", personId: null, amount: 1500, active: false, condition: null, dueDate: null },
+      { id: "inc-child", label: "Kindergeld", personId: null, amount: 255, active: false, condition: null, dueDate: null },
     ],
     categories: [
       { id: "cat-home", name: "Wohnung", color: "var(--c1)" },
@@ -85,11 +87,11 @@ export function referencePlan(): Plan {
       { id: "var-household", label: "Drogerie & Haushalt", kind: "fixed", amount: 90, active: true, condition: null },
     ],
     savings: [
-      { id: "sav-car", name: "Auto", amount: 100, active: true, condition: null, accountId: null },
-      { id: "sav-etf", name: "ETF-Sparplan", amount: 250, active: true, condition: null, accountId: null },
-      { id: "sav-travel", name: "Urlaub", amount: 120, active: true, condition: null, accountId: null },
-      { id: "sav-home", name: "Anschaffungen", amount: 80, active: true, condition: null, accountId: null },
-      { id: "sav-emergency", name: "Notgroschen", amount: 150, active: true, condition: null, accountId: null },
+      { id: "sav-car", name: "Auto", amount: 100, active: true, condition: null, accountId: null, dueDate: null },
+      { id: "sav-etf", name: "ETF-Sparplan", amount: 250, active: true, condition: null, accountId: null, dueDate: null },
+      { id: "sav-travel", name: "Urlaub", amount: 120, active: true, condition: null, accountId: null, dueDate: null },
+      { id: "sav-home", name: "Anschaffungen", amount: 80, active: true, condition: null, accountId: null, dueDate: null },
+      { id: "sav-emergency", name: "Notgroschen", amount: 150, active: true, condition: null, accountId: null, dueDate: null },
     ],
     accounts: [],
     switches: [
@@ -126,6 +128,9 @@ export function referencePlan(): Plan {
       surplusAccountId: null,
       splitMode: "equal",
       commute: true,
+      balance: null,
+      allowanceDate: null,
+      surplusDate: null,
     },
   };
 }

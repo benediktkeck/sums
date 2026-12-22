@@ -10,6 +10,7 @@ import { PageGrid, PageHeader, Wrap } from "../page";
 import { isBlankPlan } from "@sums/core/model/ops";
 import { usePlan } from "../plan-provider";
 import { Welcome } from "../welcome";
+import { UpcomingHint } from "../expense-dates";
 
 function SectionCard({
   title,
@@ -113,6 +114,7 @@ function Overview() {
       />
       <PageGrid overview>
         <SetupChecklist />
+        <UpcomingHint />
         {/* While steps are open, the checklist stands in for the still empty section cards. */}
         {setupOpen === false && (
           <div className="grid gap-4 xl:grid-cols-2">

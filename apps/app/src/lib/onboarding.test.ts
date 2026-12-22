@@ -22,7 +22,7 @@ describe("setup progress", () => {
     const plan = started();
     const p = setupProgress(plan, ["income", "fixed", "variable", "savings"]);
     expect(p.complete).toBe(true);
-    plan.incomes.push({ id: "i", label: "Gehalt", personId: null, amount: 1, active: true, condition: null });
+    plan.incomes.push({ id: "i", label: "Gehalt", personId: null, amount: 1, active: true, condition: null, dueDate: null });
     expect(setupProgress(plan, ["income"]).steps.find((s) => s.id === "income")).toMatchObject({ done: true, skipped: false, count: 1 });
   });
 
@@ -49,7 +49,7 @@ describe("presets", () => {
     const plan = started();
     addPerson(plan, "Sam");
     expect(incomePresets(plan).slice(0, 2).map((p) => p.name)).toEqual(["Gehalt Kim", "Gehalt Sam"]);
-    plan.incomes.push({ id: "i", label: "Gehalt Kim", personId: null, amount: 1, active: true, condition: null });
+    plan.incomes.push({ id: "i", label: "Gehalt Kim", personId: null, amount: 1, active: true, condition: null, dueDate: null });
     expect(incomePresets(plan)[0].name).toBe("Gehalt Sam");
   });
 

@@ -6,21 +6,22 @@ import { nextExpenseSort, type ExpenseSort, type ExpenseSortKey } from "@sums/co
 const COLUMNS: { key: ExpenseSortKey; label: string; right?: boolean }[] = [
   { key: "name", label: "Was" },
   { key: "provider", label: "Anbieter" },
+  { key: "date", label: "Termin" },
   { key: "interval", label: "Wie oft" },
   { key: "amount", label: "Betrag", right: true },
   { key: "monthly", label: "Pro Monat", right: true },
 ];
 
-/** Header of the expense tables; each click cycles a column through both directions and back to manual order. */
-export function ExpenseCols({ sort, onSort }: { sort: ExpenseSort | null; onSort: (sort: ExpenseSort | null) => void }) {
+/** Header of the expense tables, with a date column when `dated`; each click cycles a column through both directions and back to manual order. */
+export function ExpenseCols({ sort, onSort, dated }: { sort: ExpenseSort | null; onSort: (sort: ExpenseSort | null) => void; dated?: boolean }) {
   return (
-    <div className="cols r-exp">
+    <div className={`cols r-exp ${dated ? "dated" : ""}`}>
       <span></span>
-      {COLUMNS.map((c) => {
+      {COLUMNS.filter((c) => dated || c.key !== "date").map((c) => {
         const dir = sort?.key === c.key ? sort.dir : null;
         const Icon = dir === "asc" ? ArrowUp : ArrowDown;
         return (
-          <span key={c.key} className={c.right ? "rt" : ""}>
+          <span key={c.key} className={c.right ? "rt" : c.key === "provider" ? "pv-h" : ""}>
             <button
               type="button"
               className={`sort-h ${dir ? "a" : ""}`}

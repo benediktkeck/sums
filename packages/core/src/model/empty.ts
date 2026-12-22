@@ -31,6 +31,9 @@ export function emptyPlan(): Plan {
       surplusAccountId: null,
       splitMode: "equal",
       commute: false,
+      balance: null,
+      allowanceDate: null,
+      surplusDate: null,
     },
   };
 }
