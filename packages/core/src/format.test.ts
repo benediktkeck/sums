@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDaysAhead, formatDelta, formatEur, parseAmount } from "./format";
+import { formatDate, formatDaysAhead, formatDelta, formatEur, parseAmount, parseDate } from "./format";
 
 describe("format", () => {
   it("formats euros in de-DE", () => {
@@ -29,5 +29,20 @@ describe("formatDate", () => {
     expect(formatDaysAhead(0)).toBe("heute");
     expect(formatDaysAhead(1)).toBe("morgen");
     expect(formatDaysAhead(21)).toBe("in 21 Tagen");
+  });
+  it("parses typed dates", () => {
+    const parse = (s: string) => parseDate(s, "2026-12-22");
+    for (const s of ["1.3.2027", "01.03.27", " 1/3/2027 ", "1 3 2027", "01032027", "010327", "2027-03-01"]) expect(parse(s), s).toBe("2027-03-01");
+    expect(parse("29.2.2028")).toBe("2028-02-29");
+  });
+  it("takes the next such day when the year is missing", () => {
+    const parse = (s: string) => parseDate(s, "2026-12-22");
+    expect(parse("22.12.")).toBe("2026-12-22");
+    expect(parse("21.12")).toBe("2027-12-21");
+    expect(parse("0103")).toBe("2027-03-01");
+    expect(parse("29.2.")).toBe("2028-02-29");
+  });
+  it("rejects what is not a calendar day", () => {
+    for (const s of ["", "1", "1.", "31.2.2027", "29.2.2027", "1.13.2027", "0.1.2027", "1.3.202", "morgen"]) expect(parseDate(s, "2026-12-22"), s).toBeNull();
   });
 });

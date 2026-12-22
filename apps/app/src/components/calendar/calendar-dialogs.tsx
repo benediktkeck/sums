@@ -7,6 +7,7 @@ import { monthlyEquivalent } from "@sums/core/engine/calculate";
 import { nextDates, type Payment } from "@sums/core/engine/calendar";
 import { daysInMonthOf, nextDueDate, type Ymd } from "@sums/core/engine/schedule";
 import { INTERVAL_LABEL, newId } from "@sums/core/model/ops";
+import { DatePicker } from "@/components/ui/date-picker";
 import { usePlan } from "../plan-provider";
 import { Field, FormDialog, NumberInput } from "../ui-bits";
 import { dayOf, longDate, monthShort, rhythm, yearOf } from "./labels";
@@ -226,7 +227,7 @@ function TrialDialog({ cal, id, date, onClose }: { cal: CalendarState; id?: stri
           <NumberInput id="trial-amount" className="field num" label="Betrag" min={0} value={amount} onChange={setAmount} />
         </Field>
         <Field label="Datum" htmlFor="trial-date">
-          <input {...NO_AUTOFILL} id="trial-date" type="date" className="field" min={cal.today} max={cal.last} value={when} onChange={(e) => setWhen(e.target.value)} />
+          <DatePicker id="trial-date" label="Datum" min={cal.today} max={cal.last} value={when} onChange={(date) => date && setWhen(date)} />
         </Field>
       </div>
     </FormDialog>

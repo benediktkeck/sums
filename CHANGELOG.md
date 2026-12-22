@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Date fields have their own date picker instead of the browser's: type a date (`1.3.` is enough) or pick it from a calendar; on phones and tablets it opens as a sheet.
+
 ## 1.1.0
 
 - New calendar page: how much money should be in the account on any day, up to a year ahead. A month view (or the same month as a list) with the balance of every day, and a small curve for the coming months. Drag a payment to another day, try out a one-off booking, or flip a scenario and see the lowest point move. Part of the balance is marked as reserved for coming quarterly and yearly bills.

@@ -53,6 +53,32 @@ export function formatDate(date: string, short?: string): string {
   return short?.slice(0, 4) === y ? `${d}.${m}.` : `${d}.${m}.${y}`;
 }
 
+/**
+ * Parses a typed German date: `1.3.2027`, `01.03.27`, `1/3/2027`, `01032027` or `2027-03-01`.
+ * Without a year (`1.3.`) it is the next such day from `today` on. Returns null for anything
+ * that is not an existing calendar day.
+ */
+export function parseDate(input: string, today: string): string | null {
+  const s = input.trim();
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  const german = /^(\d{1,2})[./\-\s]+(\d{1,2})(?:[./\-\s]+(\d{4}|\d{2})?)?$/.exec(s) ?? /^(\d{2})(\d{2})(\d{4}|\d{2})?$/.exec(s);
+  if (!iso && !german) return null;
+  const [d, m, y] = iso ? [iso[3], iso[2], iso[1]] : german!.slice(1);
+  const on = (year: number): string | null => {
+    const date = new Date(Date.UTC(year, Number(m) - 1, Number(d)));
+    const exists = year >= 1900 && date.getUTCMonth() === Number(m) - 1 && date.getUTCDate() === Number(d);
+    return exists ? date.toISOString().slice(0, 10) : null;
+  };
+  if (y) return on(y.length === 2 ? 2000 + Number(y) : Number(y));
+  const year = Number(today.slice(0, 4));
+  // Up to eight years ahead for 29.02.
+  for (let i = 0; i <= 8; i++) {
+    const date = on(year + i);
+    if (date && date >= today) return date;
+  }
+  return null;
+}
+
 /** "heute", "morgen", "in 5 Tagen" */
 export function formatDaysAhead(days: number): string {
   if (days === 0) return "heute";
