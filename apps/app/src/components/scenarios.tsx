@@ -9,13 +9,13 @@ import { useUi } from "./ui-context";
 
 const whole = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 0 });
 
-/** Sidebar card: one toggle row per scenario with its impact on the free amount. */
-export function ScenarioCard() {
+/** Sidebar card: one toggle row per scenario with its impact on the free amount. `bare` leaves out the card around it. */
+export function ScenarioCard({ bare = false }: { bare?: boolean }) {
   const { plan, update } = usePlan();
   const { editSwitch } = useUi();
 
   return (
-    <section className="card !p-0" aria-label="Szenarien">
+    <section className={bare ? "cal-scenarios" : "card !p-0"} aria-label="Szenarien">
       <h2 className="!px-5 !pt-4 !pb-2">
         Szenarien
         <Tip content="Neues Szenario">

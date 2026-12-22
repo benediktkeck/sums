@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
+  CalendarDays,
   Check,
   DatabaseBackup,
   Eye,
@@ -214,6 +215,7 @@ function Discover() {
       text: "Wie das Übrige verteilt wird: gleich oder nach Einkommen, mit Obergrenze fürs Taschengeld.",
       href: "/einstellungen",
     },
+    { icon: CalendarDays, title: "Kalender", text: "Gib Zahlungen einen Termin und sieh für jeden Tag, wie viel auf dem Konto sein sollte.", href: "/kalender" },
     { icon: Landmark, title: "Sparkonten", text: "Ordne Rücklagen Konten zu und sieh, wie Tagesgeld oder Depot über die Jahre wachsen.", href: "/sparkonten" },
     ...(!plan.settings.commute
       ? [{ icon: Fuel, title: "Pendeln", text: "Schalte die Fahrtkosten ein: Sprit wird aus Bürotagen, Kilometern und Verbrauch berechnet.", href: "/einstellungen" }]

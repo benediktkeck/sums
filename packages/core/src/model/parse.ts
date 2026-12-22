@@ -51,6 +51,15 @@ const migrations: Record<number, (doc: Doc) => Doc> = {
       settings: { splitMode: "equal", commute: usesCommute, ...(doc.settings as Doc) },
     };
   },
+  // v6: payment dates, contract terms on fixed costs and the account balance. Nothing is set yet.
+  5: (doc) => ({
+    ...doc,
+    schemaVersion: 6,
+    incomes: ((doc.incomes as Doc[]) ?? []).map((i) => ({ dueDate: null, ...i })),
+    expenses: ((doc.expenses as Doc[]) ?? []).map((e) => ({ dueDate: null, contract: null, ...e })),
+    savings: ((doc.savings as Doc[]) ?? []).map((s) => ({ dueDate: null, ...s })),
+    settings: { balance: null, allowanceDate: null, surplusDate: null, ...(doc.settings as Doc) },
+  }),
 };
 
 /** Validates a stored plan document, migrating older schema versions first. */

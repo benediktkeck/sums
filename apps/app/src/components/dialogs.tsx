@@ -2,12 +2,15 @@
 
 import { NO_AUTOFILL } from "@/lib/no-autofill";
 import { useState } from "react";
-import { formatEur } from "@sums/core/format";
-import { newId, removeItem } from "@sums/core/model/ops";
-import type { Expense, Income, SavingsBucket, VariableCost } from "@sums/core/model/schema";
+import { CalendarClock, X } from "lucide-react";
+import { formatDate, formatEur } from "@sums/core/format";
+import { INTERVAL_LABEL, newId, removeItem } from "@sums/core/model/ops";
+import { contractStatus, nextDueDate } from "@sums/core/engine/schedule";
+import type { Contract, Expense, Income, SavingsBucket, VariableCost } from "@sums/core/model/schema";
 import { carOf, commuteFuelCost } from "@sums/core/engine/calculate";
 import { Select } from "@/components/ui/select";
 import { usePlan } from "./plan-provider";
+import { useToday } from "./expense-dates";
 import { CatDot, INTERVAL_OPTIONS, personOptions } from "./select-options";
 import { ActiveCheck, ConditionSelect, Field, FormDialog, NumberInput } from "./ui-bits";
 
@@ -39,12 +42,17 @@ export function ExpenseDialog({
         active: true,
         condition: null,
         notes: "",
+        dueDate: null,
+        contract: null,
         ...preset,
       },
   );
   const set = (patch: Partial<Expense>) => setD({ ...d, ...patch });
+  // While the term end is still empty the contract is a draft; it can't be saved like that.
+  const [contract, setContract] = useState<(Omit<Contract, "termEnd"> & { termEnd: string }) | null>(d.contract);
+  const contractIncomplete = contract != null && !ISO_DATE.test(contract.termEnd);
   const save = () => {
-    const item = { ...d, name: d.name.trim(), provider: d.provider.trim() };
+    const item: Expense = { ...d, name: d.name.trim(), provider: d.provider.trim(), contract: contract as Contract | null };
     update(
       (p) => {
         if (existing) p.expenses = p.expenses.map((e) => (e.id === item.id ? item : e));
@@ -64,7 +72,7 @@ export function ExpenseDialog({
       title={existing ? "Ausgabe bearbeiten" : "Neue Ausgabe"}
       onClose={onClose}
       onSave={save}
-      canSave={d.name.trim().length > 0}
+      canSave={d.name.trim().length > 0 && !contractIncomplete}
       onDelete={
         existing
           ? () => {
@@ -96,6 +104,12 @@ export function ExpenseDialog({
           Rücklagen.
         </p>
       )}
+      <DueField id="exp-due" label="Fällig am" value={d.dueDate} interval={d.interval} onChange={(dueDate) => set({ dueDate })} />
+      <ContractFields
+        value={contract}
+        onChange={setContract}
+        onAdd={() => setContract({ termEnd: "", noticeAmount: 1, noticeUnit: "months", after: d.interval === "yearly" ? "yearly" : "monthly" })}
+      />
       <div className="row2">
         <Field label="Kategorie" htmlFor="exp-cat">
           <Select
@@ -120,6 +134,123 @@ export function ExpenseDialog({
   );
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Optional date of a payment; it repeats with the interval. */
+function DueField({
+  id,
+  label,
+  value,
+  interval,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string | null;
+  interval: Expense["interval"];
+  onChange: (date: string | null) => void;
+}) {
+  const today = useToday();
+  return (
+    <div className="row2">
+      <Field label={label} hint="optional" htmlFor={id}>
+        <input
+          {...NO_AUTOFILL}
+          id={id}
+          type="date"
+          className="field"
+          value={value ?? ""}
+          onChange={(e) => onChange(ISO_DATE.test(e.target.value) ? e.target.value : null)}
+        />
+      </Field>
+      <div className="flex items-end pb-2.5">
+        {value && (
+          <p className="note !m-0">
+            {interval === "monthly" ? `Jeden Monat am ${Number(value.slice(8))}.` : `Wiederholt sich ${INTERVAL_LABEL[interval].toLowerCase()}`}
+            {interval !== "monthly" && today && <>, nächste am {formatDate(nextDueDate({ dueDate: value, interval }, today)!)}.</>}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const AFTER_OPTIONS = [
+  { value: "monthly", label: "monatlich kündbar" },
+  { value: "yearly", label: "verlängert sich um 1 Jahr" },
+  { value: "ends", label: "endet von selbst" },
+];
+
+const NOTICE_UNIT_OPTIONS = [
+  { value: "days", label: "Tage" },
+  { value: "weeks", label: "Wochen" },
+  { value: "months", label: "Monate" },
+];
+
+type ContractDraft = Omit<Contract, "termEnd"> & { termEnd: string };
+
+/** Optional contract term of a fixed cost: term end, notice period and what happens afterwards. */
+function ContractFields({ value, onChange, onAdd }: { value: ContractDraft | null; onChange: (c: ContractDraft | null) => void; onAdd: () => void }) {
+  const today = useToday();
+  if (!value) {
+    return (
+      <button type="button" className="btn ghost mt-3 !h-8" onClick={onAdd}>
+        <CalendarClock /> Vertrag mit Laufzeit hinzufügen
+      </button>
+    );
+  }
+  const set = (patch: Partial<ContractDraft>) => onChange({ ...value, ...patch });
+  const status = today && ISO_DATE.test(value.termEnd) ? contractStatus(value as Contract, today) : null;
+  return (
+    <div className="mt-3 rounded-lg border border-line-2 p-3" role="group" aria-label="Vertrag">
+      <div className="mb-1 flex items-center justify-between">
+        <span className="text-[13.5px] font-semibold">Vertrag</span>
+        <button type="button" className="btn ghost !h-7 !px-2" onClick={() => onChange(null)} title="Vertragsangaben entfernen">
+          <X /> Entfernen
+        </button>
+      </div>
+      <div className="row2">
+        <Field label="Laufzeit bis" htmlFor="exp-term-end">
+          <input {...NO_AUTOFILL} id="exp-term-end" type="date" className="field" value={value.termEnd} onChange={(e) => set({ termEnd: e.target.value })} />
+        </Field>
+        <Field label="Danach" htmlFor="exp-after">
+          <Select id="exp-after" value={value.after} options={AFTER_OPTIONS} onChange={(v) => set({ after: v as Contract["after"] })} />
+        </Field>
+      </div>
+      {value.after !== "ends" && (
+        <div className="row2">
+          <Field label="Kündigungsfrist" htmlFor="exp-notice">
+            <NumberInput
+              id="exp-notice"
+              className="field num"
+              label="Kündigungsfrist"
+              decimals={0}
+              suffix=""
+              min={0}
+              value={value.noticeAmount}
+              onChange={(v) => set({ noticeAmount: Math.max(0, Math.round(v)) })}
+            />
+          </Field>
+          <Field label="Einheit" htmlFor="exp-notice-unit">
+            <Select id="exp-notice-unit" value={value.noticeUnit} options={NOTICE_UNIT_OPTIONS} onChange={(v) => set({ noticeUnit: v as Contract["noticeUnit"] })} />
+          </Field>
+        </div>
+      )}
+      <p className="note !mb-0 !mt-2">
+        {!status && "Trag ein, bis wann die Laufzeit geht."}
+        {status?.kind === "deadline" && (
+          <>
+            Kündbar bis <b>{formatDate(status.date)}</b>, dann endet der Vertrag am {formatDate(status.termEnd)}.
+          </>
+        )}
+        {status?.kind === "monthly" && "Die Laufzeit ist vorbei: jeden Monat kündbar."}
+        {status?.kind === "runs" && <>Endet am {formatDate(status.termEnd)} von selbst, eine Kündigung ist nicht nötig.</>}
+        {status?.kind === "ended" && <>Ist am {formatDate(status.termEnd)} ausgelaufen.</>}
+      </p>
+    </div>
+  );
+}
+
 export function IncomeDialog({
   id,
   preset,
@@ -132,7 +263,7 @@ export function IncomeDialog({
   const { plan, update } = usePlan();
   const existing = id ? plan.incomes.find((e) => e.id === id) : undefined;
   const [d, setD] = useState<Income>(
-    () => existing ?? { id: newId("inc"), label: "", personId: null, amount: 0, active: true, condition: null, ...preset },
+    () => existing ?? { id: newId("inc"), label: "", personId: null, amount: 0, active: true, condition: null, dueDate: null, ...preset },
   );
   const set = (patch: Partial<Income>) => setD({ ...d, ...patch });
   const save = () => {
@@ -177,6 +308,7 @@ export function IncomeDialog({
           />
         </Field>
       </div>
+      <DueField id="inc-due" label="Kommt am" value={d.dueDate} interval="monthly" onChange={(dueDate) => set({ dueDate })} />
       <Field label="Aktiv">
         <ConditionSelect plan={plan} value={d.condition} onChange={(condition) => set({ condition })} />
       </Field>
@@ -288,7 +420,7 @@ export function SavingsDialog({ id, preset, onClose }: { id: string | null; pres
   const { plan, update } = usePlan();
   const existing = id ? plan.savings.find((e) => e.id === id) : undefined;
   const [d, setD] = useState<SavingsBucket>(
-    () => existing ?? { id: newId("sav"), name: "", amount: 0, active: true, condition: null, accountId: null, ...preset },
+    () => existing ?? { id: newId("sav"), name: "", amount: 0, active: true, condition: null, accountId: null, dueDate: null, ...preset },
   );
   const save = () => {
     const item = { ...d, name: d.name.trim() };
@@ -324,6 +456,7 @@ export function SavingsDialog({ id, preset, onClose }: { id: string | null; pres
           <NumberInput id="sav-amount" className="field num" label="Betrag" autoFocus={!!preset?.name} value={d.amount} min={0} onChange={(v) => setD({ ...d, amount: v })} />
         </Field>
       </div>
+      <DueField id="sav-due" label="Geht raus am" value={d.dueDate} interval="monthly" onChange={(dueDate) => setD({ ...d, dueDate })} />
       <div className="row2">
         <Field label="Aktiv">
           <ConditionSelect plan={plan} value={d.condition} onChange={(condition) => setD({ ...d, condition })} />

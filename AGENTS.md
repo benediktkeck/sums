@@ -31,7 +31,7 @@ Run `pnpm test`, `pnpm typecheck` and `pnpm lint` before committing.
 
 - `packages/core` (`@sums/core/*`, pure TypeScript, no React/Next):
   - `model/` – Zod plan schema (`schema.ts`, `SCHEMA_VERSION`), parsing/migration (`parse.ts`), pure helpers (`ops.ts`: labels, effect sentences, reference-safe deletes).
-  - `engine/calculate.ts` – the calculation engine. Every rule change needs a test; the golden tests in `calculate.test.ts` (hand-computed, derivation in the comment) must keep passing. `engine/project.ts` – savings growth projection.
+  - `engine/calculate.ts` – the calculation engine. Every rule change needs a test; the golden tests in `calculate.test.ts` (hand-computed, derivation in the comment) must keep passing. `engine/schedule.ts` – date arithmetic, due dates and cancellation deadlines; `engine/calendar.ts` – day-by-day account balance. `engine/project.ts` – savings growth projection.
   - `fixtures/` – synthetic reference plan (Person A / Person B, golden tests) and the demo plan (Alex & Sam).
   - `format.ts` (de-DE money/number formatting), `env.ts` (`env()` reads `SUMS_*`), `analytics-config.ts`, `links.ts` (URL contract between website and app), `brand-mark.ts`.
 - `packages/ui` (`@sums/ui/*`): what both apps share – `logo.tsx`, `legal-links.tsx`, `analytics.ts` (cookieless PostHog client, per-browser opt-out), `relay.ts` (same-origin PostHog relay handlers), `styles/base.css` (design tokens, base layer) and `styles/shared.css`.

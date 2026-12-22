@@ -24,10 +24,18 @@ Sums is a household **budget planner** (not a spending tracker). It plans monthl
 - **Website** (`apps/web`, separate from the app): what Sums does, with a live example (the demo plan, scenarios to flip) and feature visuals computed from it. Its calls to action link to the app (`SUMS_APP_URL`); the public app runs in local mode on its own address. In the app, `/` always opens the plan.
 - **In-app start**: a blank plan explains the calculation in one line and offers an own start (names of the persons), the demo plan (Alex & Sam) or a backup.
 - **First-run guide**: the start screen asks for the names, then the guide walks through four steps (Einkommen, Fixkosten, Variable Kosten, Rücklagen). A step bar above those pages shows progress and the next step; a step counts as done once it has an entry or was skipped. Empty list pages explain what belongs there and offer one-click examples that open the dialog prefilled. While steps are open, the overview shows only the checklist (no empty section cards) and the sidebar leaves out scenarios and pocket money until an amount exists; once complete it lists the features beyond the lists. While the demo plan is loaded, a banner says so and starts an own plan. Skip/hide flags are per browser; "Mehr → Erste Schritte" brings the guide back.
+- **Dates on fixed costs** (optional, schema v6): a due date repeats with the interval and gives the next payment; a contract's term end minus the notice period gives the cancellation deadline (`packages/core/src/engine/schedule.ts`). After a passed deadline a contract renews for a year (next deadline), becomes cancellable monthly, or, when it just ends, runs out on its own. Month arithmetic keeps the day and falls back to the month's last day (31.03. − 1 month = 28.02.). The list has a "Termin" column with the next payment, which also sorts by date; a cancellation deadline shows as a tag next to the name once it is near (yellow within 30 days, red within 14), or always while sorted by date; the overview lists deadlines, contracts running out and non-monthly payments of the next 30 days, and shows nothing otherwise. They never change any monthly amount.
+- **Calendar** (`/kalender`, `packages/core/src/engine/calendar.ts`): the balance of the current account at the end of every day, from today up to a year ahead.
+  - *One account*: income, fixed costs, transfers to savings, pocket money and surplus all go through it, and so does the money set aside for non-monthly bills.
+  - *Known balance*: `settings.balance` is the amount at the end of a day. Every later day adds its payments; an older balance is carried forward to today by plan. Setting a payment date from the calendar pins today's balance first, so it only changes what is ahead.
+  - *Dates*: a payment date repeats with the interval in both directions, on the month's last day when the month is shorter. Weekends are not shifted. Variable costs and payments without a date are one weekly booking ("Alltag"), taken every Monday for the days up to Sunday; the first one, tomorrow, covers the rest of the current week. So the balance only changes on days that show a booking and never looks higher than it is. Carrying an older balance forward to today counts these costs day by day.
+  - *Reserve*: a dated non-monthly bill builds up linearly from one payment to the next. A day is yellow when the balance is below the reserve and red when it is negative.
+  - *Trial bookings* are one-off and kept in the browser (`localStorage`), never in the plan.
+  - The month grid (or the same month as a list) fills the page and its name is the page title. Next to it, or below it up to 1080 px, are the selected day, a small curve and what the calendar is based on. On phones a cell shows the balance and one mark per payment. One selected day drives all of them.
 - **Legal pages**: the Impressum is a link to the operator's own site (`SUMS_IMPRINT_URL`). Datenschutz is the operator's page (`SUMS_PRIVACY_URL`) or the built-in `/datenschutz`, which follows the configuration (storage mode, password cookie, offline cache, analytics, `SUMS_HOSTING_PROVIDER`) and names the operator by pointing to the Impressum.
 - **Product analytics** (optional, `SUMS_POSTHOG_KEY`, off by default): PostHog in cookieless mode through a same-origin relay. Events say what kind of thing happened (item created, scenario toggled, setup step done), never plan content. No session replay, no autocapture. Visitors can turn it off per browser (*Einstellungen → Daten & Sicherung*); Do Not Track and Global Privacy Control count as an opt-out.
 
-**V2 ideas**: the money-flow board (a sandbox to sketch accounts, cards and transfers; removed for v1, kept on the `archive/simulation` branch), contract end dates and cancellation reminders, price-change history, charts, savings goals with target dates, CSV/PDF export, comparing two save states side by side.
+**V2 ideas**: the money-flow board (a sandbox to sketch accounts, cards and transfers; removed for v1, kept on the `archive/simulation` branch), calendar export and reminders for due dates and cancellation deadlines, price-change history, charts, savings goals with target dates, CSV/PDF export, comparing two save states side by side.
 
 ## Domain model
 
@@ -35,11 +43,11 @@ Sums is a household **budget planner** (not a spending tracker). It plans monthl
 |---|---|
 | Person | id, name, color, office days per week, commute km (one way), car (optional, several persons can share one) |
 | Car | id, name, fuel consumption (l/100 km), fuel type (`e10` \| `diesel`) |
-| Income | id, label, person (optional), monthly amount, active |
+| Income | id, label, person (optional), monthly amount, active, payment date (optional) |
 | Category | id, name, color, order — user-editable |
-| Expense (fixed cost) | id, name, provider, amount, interval (`monthly` \| `quarterly` \| `half-yearly` \| `yearly`), category, active, condition (optional), notes, order |
+| Expense (fixed cost) | id, name, provider, amount, interval (`monthly` \| `quarterly` \| `half-yearly` \| `yearly`), category, active, condition (optional), notes, order, due date (optional), contract (optional: term end, notice period, after the term `ends` \| `monthly` \| `yearly`) |
 | Variable cost | id, label, kind: `fixed` (monthly amount) or `commute-fuel` (person) — extensible kinds |
-| Savings bucket | id, name, monthly amount, active, order |
+| Savings bucket | id, name, monthly amount, active, order, payment date (optional) |
 | Switch (scenario) | id, name, on, ordered list of effects |
 | Settings | fuel prices (E10, Diesel), allowance cap per person, split mode (`equal` \| `income` \| `none`), commute module on/off, weeks per month (default 52/12) |
 

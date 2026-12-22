@@ -28,6 +28,7 @@ Sums is a budget **planner**, not a spending tracker. You write down what comes 
 - **Scenarios.** "What if" switches for parental leave, a new job or a bigger flat. Flip one and every number updates, with its impact shown next to it.
 - **Fair split.** What is left becomes pocket money per person (equal, by income, or not at all) up to a cap you set. The rest is surplus.
 - **Yearly bills handled.** Quarterly and yearly payments are saved for automatically, month by month.
+- **Calendar.** See how much should be in the account on any day of the coming year, move payments around, and try out a one-off purchase before you make it.
 - **Savings accounts and depots** with a growth projection over up to 30 years.
 - **Nothing gets lost.** Every change is a version: undo, redo, and go back to any earlier state.
 - **Works on your phone** and installs as an app.
@@ -133,7 +134,7 @@ pnpm test
 
 - English interface
 - A money-flow board that shows where each euro goes
-- Contract end dates and reminders, CSV and PDF export
+- Calendar export and reminders for due dates and cancellation deadlines, CSV and PDF export
 
 Ideas and bug reports are welcome in the [issues](https://github.com/benediktkeck/sums/issues).
 

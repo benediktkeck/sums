@@ -43,3 +43,19 @@ export function parseAmount(input: string): number | null {
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
 }
+
+/**
+ * A calendar day (`YYYY-MM-DD`) as `30.11.2026`; with `short`, the year is
+ * left out when it is the same as in `short` (e.g. today).
+ */
+export function formatDate(date: string, short?: string): string {
+  const [y, m, d] = date.split("-");
+  return short?.slice(0, 4) === y ? `${d}.${m}.` : `${d}.${m}.${y}`;
+}
+
+/** "heute", "morgen", "in 5 Tagen" */
+export function formatDaysAhead(days: number): string {
+  if (days === 0) return "heute";
+  if (days === 1) return "morgen";
+  return `in ${days} Tagen`;
+}

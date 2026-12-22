@@ -124,6 +124,13 @@ describe("expense sorting", () => {
     expect(ids({ key: "provider", dir: "desc" })).toEqual(["c", "b", "a"]);
   });
 
+  it("sorts by the next date, rows without a date last", () => {
+    const dates: Record<string, string | null> = { a: "2027-01-01", b: null, c: "2026-12-15" };
+    const byDate = (dir: "asc" | "desc") => sortExpenses(items, { key: "date", dir }, () => 0, (e) => dates[e.id]).map((e) => e.id);
+    expect(byDate("asc")).toEqual(["c", "a", "b"]);
+    expect(byDate("desc")).toEqual(["a", "c", "b"]);
+  });
+
   it("cycles a column through both directions and back to manual", () => {
     expect(nextExpenseSort(null, "name")).toEqual({ key: "name", dir: "asc" });
     expect(nextExpenseSort({ key: "name", dir: "asc" }, "name")).toEqual({ key: "name", dir: "desc" });

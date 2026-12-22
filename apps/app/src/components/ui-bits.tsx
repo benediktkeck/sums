@@ -233,6 +233,8 @@ export function FormDialog({
   onSave,
   onDelete,
   saveLabel = "Speichern",
+  cancelLabel = "Abbrechen",
+  extra,
   canSave = true,
   wide,
 }: {
@@ -243,6 +245,9 @@ export function FormDialog({
   onSave?: () => void;
   onDelete?: () => void;
   saveLabel?: string;
+  cancelLabel?: string;
+  /** Additional button on the left of the footer. */
+  extra?: React.ReactNode;
   canSave?: boolean;
   wide?: boolean;
 }) {
@@ -279,8 +284,9 @@ export function FormDialog({
                 <span className="hide-m">Löschen</span>
               </button>
             )}
+            {extra}
             <button type="button" className="btn" onClick={onClose}>
-              Abbrechen
+              {cancelLabel}
             </button>
             {onSave && (
               <button type="submit" className="btn p" disabled={!canSave}>
