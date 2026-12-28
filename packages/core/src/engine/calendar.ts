@@ -5,9 +5,11 @@ import { addDays, addMonths, daysBetween, daysInMonthOf, nextDueDate, weekdayInd
 /**
  * Day-by-day balance of the current account. Every payment goes through this
  * one account, including money set aside for yearly bills. Payments with a date
- * count on that day; everything without one (variable costs, undated payments)
- * is booked once a week, on Monday for the days up to Sunday. So the balance only
- * changes on days that show a booking, and it never looks higher than it is.
+ * count on that day; costs without one (variable costs, undated payments) are
+ * booked once a week, on Monday for the days up to Sunday. Money coming in without
+ * a date is left out until it gets one: spread over the weeks it would hide the
+ * everyday costs. So the balance only changes on days that show a booking, and it
+ * never looks higher than it is.
  */
 
 /** What a payment belongs to; `allowance` and `surplus` are calculated, the rest are plan entries. */
@@ -72,6 +74,16 @@ export function payments(plan: Plan, result: CalcResult): Payment[] {
   return out;
 }
 
+/** Costs without a date, which the weekly booking covers. */
+export function undatedCosts(list: Payment[]): Payment[] {
+  return list.filter((p) => !p.dueDate && p.amount < 0);
+}
+
+/** Money coming in without a date. It is missing from the balance. */
+export function undatedIncome(list: Payment[]): Payment[] {
+  return list.filter((p) => !p.dueDate && p.amount > 0);
+}
+
 /** Sets or clears the date of a payment in a plan draft. */
 export function setPaymentDate(draft: Plan, ref: PaymentRef, date: Ymd | null): void {
   switch (ref.entity) {
@@ -129,7 +141,7 @@ export type Calendar = {
  */
 export function buildCalendar({ payments: list, variable, trials, balance, today, from, to }: CalendarInput): Calendar {
   const dated = list.filter((p) => p.dueDate);
-  const spread = list.filter((p) => !p.dueDate).reduce((sum, p) => sum + monthlyEquivalent(p.amount, p.interval), 0) - variable;
+  const spread = undatedCosts(list).reduce((sum, p) => sum + monthlyEquivalent(p.amount, p.interval), 0) - variable;
   const start = balance && balance.date < from ? balance.date : from;
 
   const byDate = new Map<Ymd, CalendarEvent[]>();

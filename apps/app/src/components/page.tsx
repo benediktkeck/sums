@@ -43,6 +43,6 @@ export function PageGrid({ children, overview = false }: { children: React.React
   );
 }
 
-export function Wrap({ children }: { children: React.ReactNode }) {
-  return <main className="wrap">{children}</main>;
+export function Wrap({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <main className={`wrap ${className}`}>{children}</main>;
 }

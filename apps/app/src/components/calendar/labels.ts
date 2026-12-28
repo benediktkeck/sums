@@ -17,6 +17,8 @@ export const shortDate = label({ day: "numeric", month: "short" });
 export const dayMonth = label({ day: "numeric", month: "long" });
 /** "Fr" */
 export const weekdayShort = label({ weekday: "short" });
+/** "Januar" */
+export const monthName = label({ month: "long" });
 export const monthShort = label({ month: "short" });
 /** "Januar 2027" */
 export const monthYear = label({ month: "long", year: "numeric" });
@@ -37,6 +39,10 @@ export const whole = (n: number) => minus(wholeFormat.format(round(n)));
 export const wholeEur = (n: number) => `${whole(n)} €`;
 /** `+1.235` / `−1.235` */
 export const wholeSigned = (n: number) => `${n > 0 ? "+" : ""}${minus(wholeFormat.format(round(n)))}`;
+/** `+1.235 €` / `−1.235 €` */
+export const wholeSignedEur = (n: number) => `${wholeSigned(n)} €`;
+/** Text colour of a signed amount. */
+export const amountTone = (n: number) => (n > 0.005 ? "text-pos" : n < -0.005 ? "text-neg" : "");
 /** `4k`, for narrow axes */
 export const compact = (n: number) => (Math.abs(n) >= 1000 ? `${minus(thousands.format(n / 1000))}k` : minus(wholeFormat.format(round(n))));
 

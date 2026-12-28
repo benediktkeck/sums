@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { formatEur } from "@sums/core/format";
-import { buildCalendar, EVERYDAY, payments, paymentKey, setPaymentDate, type Payment, type Trial } from "@sums/core/engine/calendar";
+import { buildCalendar, EVERYDAY, payments, paymentKey, setPaymentDate, type CalendarEvent, type Payment, type Trial } from "@sums/core/engine/calendar";
 import { addDays, addMonths, type Ymd } from "@sums/core/engine/schedule";
 import { usePlan } from "../plan-provider";
 import { SOFT_POS } from "../summary";
+import { visibleWeeks, type Group } from "./day-lines";
 import { dayMonth, monthStart, rhythm } from "./labels";
 
 /** Trial bookings are kept per browser, outside the plan. */
@@ -26,6 +27,15 @@ function readTrials(today: Ymd): Trial[] {
   }
 }
 
+/** Bookings that aren't fixed costs form a group of their own. */
+const KIND_GROUPS: Record<CalendarEvent["kind"], Group> = {
+  income: { key: "income", name: "Einkommen", color: "var(--pos)" },
+  fixed: { key: "fixed", name: "Ohne Kategorie", color: "var(--s-fixed)" },
+  savings: { key: "savings", name: "Rücklagen", color: "var(--sav)" },
+  trial: { key: "trial", name: "Test", color: "var(--c4)" },
+  everyday: { key: EVERYDAY, name: "Alltag", color: "var(--s-var)" },
+};
+
 /** Months shown in the curve. */
 export type Range = 3 | 12;
 
@@ -37,6 +47,7 @@ export function useCalendar(today: Ymd) {
   const [trials, setTrialsState] = useState<Trial[]>(() => readTrials(today));
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [selection, setSelection] = useState<Ymd>(today);
+  const [shownMonth, setShownMonth] = useState<Ymd>(monthStart(today));
   const [range, setRange] = useState<Range>(3);
 
   const first = monthStart(today);
@@ -48,19 +59,34 @@ export function useCalendar(today: Ymd) {
     [list, result.variable.total, trials, balance, today, first, last],
   );
 
-  const colors = useMemo(() => {
-    const byCategory = new Map(plan.categories.map((c) => [c.id, c.color]));
-    return new Map<string, string | undefined>([
-      ["allowance", SOFT_POS],
-      ["surplus", "var(--brand)"],
-      ...plan.expenses.map((e) => [paymentKey({ entity: "expense", id: e.id }), e.categoryId ? byCategory.get(e.categoryId) : undefined] as const),
+  // Same names and colours as elsewhere: fixed costs by category, pocket money and surplus like in the summary.
+  const groups = useMemo(() => {
+    const categories = new Map(plan.categories.map((c) => [c.id, { key: `category:${c.id}`, name: c.name, color: c.color }]));
+    const out = new Map<string, Group>([
+      ["allowance", { key: "allowance", name: "Taschengeld", color: SOFT_POS }],
+      ["surplus", { key: "surplus", name: "Überschuss", color: "var(--brand)" }],
     ]);
+    for (const e of plan.expenses) {
+      const group = e.categoryId && categories.get(e.categoryId);
+      if (group) out.set(paymentKey({ entity: "expense", id: e.id }), group);
+    }
+    return out;
   }, [plan.categories, plan.expenses]);
 
   // The page can stay open past midnight, so the day is clamped to the dates that exist now.
   const selected = selection < first ? today : selection > last ? last : selection;
-  /** One selected day drives month, list and curve. */
-  const month = monthStart(selected);
+  const month = shownMonth < first ? first : shownMonth > last ? monthStart(last) : shownMonth;
+  const weeks = useMemo(() => visibleWeeks(month, today), [month, today]);
+  /** One selected day drives month, list and curve. The month only changes when the day isn't on the page. */
+  const select = (date: Ymd) => {
+    setSelection(date);
+    if (date < weeks[0][0] || date > weeks.at(-1)![6]) setShownMonth(monthStart(date));
+  };
+  /** Opens a month at its first day, the current one at today. */
+  const goToMonth = (target: Ymd) => {
+    setShownMonth(target);
+    setSelection(target <= today ? today : target);
+  };
 
   // The curve starts today and moves along once the shown month lies outside of it.
   const latest = addMonths(last, -range);
@@ -107,13 +133,13 @@ export function useCalendar(today: Ymd) {
       const payment = list.find((p) => p.key === key);
       if (payment) setDate(payment, date);
     }
-    setSelection(date);
+    select(date);
   };
 
-  const setBalance = (amount: number) =>
-    update((d) => void (d.settings = { ...d.settings, balance: { amount, date: today } }), {
-      summary: `Kontostand ${formatEur(amount)}`,
-      coalesceKey: "settings:balance",
+  /** `null` forgets the balance. */
+  const setBalance = (amount: number | null) =>
+    update((d) => void (d.settings = { ...d.settings, balance: amount === null ? null : { amount, date: today } }), {
+      summary: amount === null ? "Kontostand entfernt" : `Kontostand ${formatEur(amount)}`,
     });
 
   return {
@@ -135,13 +161,14 @@ export function useCalendar(today: Ymd) {
     selected,
     day: days.find((d) => d.date === selected)!,
     month,
-    select: setSelection,
+    weeks,
+    goToMonth,
+    select,
     range,
     setRange,
     from,
     to,
-    /** Same colours as elsewhere: fixed costs by category, pocket money and surplus like in the summary. */
-    colorOf: (key: string) => colors.get(key),
+    groupOf: (event: Pick<CalendarEvent, "key" | "kind">): Group => groups.get(event.key) ?? KIND_GROUPS[event.kind],
     openEvent: (key: string, date: Ymd) => setDialog(key === EVERYDAY ? { type: "everyday" } : trials.some((t) => t.id === key) ? { type: "trial", id: key, date } : { type: "payment", key }),
   };
 }
