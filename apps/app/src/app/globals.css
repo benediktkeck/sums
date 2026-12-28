@@ -3274,13 +3274,15 @@
   }
 
   /* calendar: the month fills the page, everything else is one narrow column */
+  .cal-wrap {
+    padding-top: 22px;
+  }
   .cal-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 312px;
     gap: 16px;
     align-items: start;
   }
-  .cal-main,
   .cal-side {
     display: flex;
     flex-direction: column;
@@ -3367,14 +3369,6 @@
   .cal-nav button:disabled {
     opacity: 0.35;
   }
-  .cal-board {
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100dvh - 172px);
-  }
-  .cal-board.is-list {
-    min-height: 0;
-  }
   /* curve */
   .cal-chart {
     height: 150px;
@@ -3443,62 +3437,65 @@
   .cal-mark.trial {
     fill: var(--c1);
   }
-  /* month grid */
-  .cal-month {
-    flex: 1;
+  /* month tiles */
+  .cal-tiles {
+    --gap: 8px;
     display: flex;
     flex-direction: column;
+    gap: var(--gap);
+    min-width: 0;
     user-select: none;
   }
   .cal-weekdays,
-  .cal-cells {
+  .cal-week {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-  .cal-weekdays {
-    background: var(--raised);
-    border-bottom: 1px solid var(--line-2);
+    gap: var(--gap);
   }
   .cal-weekdays span {
-    padding: 8px 12px;
-    font-size: 12.5px;
+    padding: 0 12px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--fg-3);
   }
-  .cal-cells {
-    flex: 1;
-    grid-auto-rows: minmax(min-content, auto);
-    gap: 1px;
-    background: var(--line);
+  .cal-week {
+    flex: 1 0 0;
+    min-height: 92px;
+    max-height: 264px;
   }
   .cal-cell {
     position: relative;
-    min-height: 112px;
-    padding: 9px 10px 10px;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: 24px 1fr auto;
-    align-items: start;
+    min-width: 0;
+  }
+  .cal-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    padding: 8px 6px;
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
     background: var(--panel);
   }
-  .cal-cell.out,
-  .cal-cell.past {
-    background: color-mix(in srgb, var(--bg) 55%, var(--panel));
+  /* Nothing booked: the balance is still the one of the day before. */
+  .cal-tile.still {
+    border-color: var(--line);
+    background: none;
   }
-  .cal-cell.out .cal-num {
-    opacity: 0.45;
-  }
-  .cal-cell.is-sel {
+  .cal-tile.is-sel {
+    border-color: var(--brand);
     background: color-mix(in srgb, var(--brand) 11%, var(--panel));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 60%, transparent);
   }
-  .cal-cell.over {
-    background: color-mix(in srgb, var(--brand) 22%, var(--panel));
+  .cal-tile.over {
+    border-color: var(--brand);
+    background: color-mix(in srgb, var(--brand) 24%, var(--panel));
   }
-  /* The whole cell selects the day; only the payments on top of it take clicks of their own. */
+  /* The whole tile selects the day; only the payments on top of it take clicks of their own. */
   .cal-hit {
     position: absolute;
     inset: 0;
+    border-radius: 11px;
   }
   .cal-hit:hover {
     background: color-mix(in srgb, var(--fg) 4%, transparent);
@@ -3507,137 +3504,170 @@
     outline: 2px solid var(--brand);
     outline-offset: -2px;
   }
-  .cal-cell > :not(.cal-hit) {
+  .cal-tile > :not(.cal-hit) {
     position: relative;
     pointer-events: none;
   }
+  .cal-tile-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 26px;
+    margin-bottom: 4px;
+    padding: 0 6px;
+  }
   .cal-num {
+    display: grid;
+    place-items: center;
     min-width: 24px;
     height: 24px;
     margin-left: -4px;
     padding: 0 4px;
-    display: grid;
-    place-items: center;
     border-radius: 7px;
-    font-size: 13.5px;
+    font-size: 14.5px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     color: var(--fg-2);
   }
-  .cal-cell.past .cal-num,
-  .cal-cell.out .cal-num {
-    color: var(--fg-3);
-  }
-  .cal-cell.is-today .cal-num {
+  .cal-tile.is-today .cal-num {
     background: var(--brand);
     color: #fff;
     font-weight: 650;
   }
-  .cal-bal {
-    justify-self: end;
-    font-size: 15px;
-    font-weight: 650;
+  .cal-num.cal-new-month {
+    flex: none;
+    display: block;
+    padding: 0 8px;
     line-height: 24px;
+    background: var(--fg);
+    color: var(--bg);
+    font-weight: 650;
+  }
+  .cal-short {
+    display: none;
+  }
+  .cal-bal {
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
     white-space: nowrap;
   }
-  /* Nothing booked: the balance is still the one of the day before. */
-  .cal-cell.still:not(.is-sel, .is-today) .cal-bal {
-    font-size: 13.5px;
+  .cal-phone {
+    display: none;
+  }
+  .cal-tile.still .cal-bal {
+    font-size: 14px;
     font-weight: 400;
     color: var(--fg-3);
   }
-  .cal-cell.bad .cal-bal {
-    color: var(--neg) !important;
+  .cal-tile.bad .cal-bal {
+    color: var(--neg);
   }
-  .cal-cell.warn .cal-bal {
-    color: var(--sav) !important;
+  .cal-tile.warn .cal-bal {
+    color: var(--sav);
   }
-  .cal-rows {
-    grid-column: 1 / -1;
-    min-width: 0;
-    margin-top: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-  .cal-row {
+  /* Line and head heights are also used in roomIn(), month-tiles.tsx. */
+  .cal-line {
     pointer-events: auto;
     display: flex;
     align-items: center;
-    gap: 7px;
-    height: 26px;
-    margin: 0 -6px;
+    gap: 8px;
+    width: 100%;
+    height: 28px;
     padding: 0 6px;
-    border-radius: 6px;
-    font-size: 13px;
+    border-radius: 7px;
+    font-size: 14.5px;
+    text-align: left;
     cursor: pointer;
   }
-  .cal-row[draggable="true"] {
+  .cal-line[draggable="true"] {
     cursor: grab;
   }
-  .cal-row:hover {
+  .cal-line:hover {
     background: var(--line-2);
   }
-  .cal-row span {
+  .cal-line > span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .cal-row b,
-  .cal-more b {
+  .cal-line b {
+    flex: none;
     margin-left: auto;
     font-weight: 500;
+    white-space: nowrap;
   }
-  .cal-row.k-everyday,
-  .cal-cell.past .cal-row,
-  .cal-cell.past .cal-row b {
-    color: var(--fg-3);
-  }
-  .cal-cell.past .cal-dot {
-    opacity: 0.5;
-  }
-  .cal-more {
-    display: flex;
-    height: 24px;
+  .cal-line em {
+    flex: none;
+    display: inline-flex;
     align-items: center;
-    padding-left: 17px;
-    font-size: 12.5px;
-    color: var(--fg-3);
-  }
-  .cal-dots {
-    display: none;
-  }
-  .cal-low {
-    grid-column: 1 / -1;
-    justify-self: start;
-    margin: 6px -4px 0;
-  }
-  .cal-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 24px;
-    padding: 13px 16px;
-    border-top: 1px solid var(--line-2);
-    font-size: 13.5px;
-    color: var(--fg-3);
-  }
-  .cal-foot b {
-    margin-left: 6px;
+    gap: 1px;
+    padding: 0 3px 0 5px;
+    border-radius: 5px;
+    background: var(--line-2);
+    font-size: 12px;
+    font-style: normal;
     font-weight: 600;
-    color: var(--fg);
+    line-height: 18px;
+    color: var(--fg-2);
   }
-  .cal-foot small {
-    font-size: 13px;
+  .cal-tile.past,
+  .cal-tile.past .cal-num {
+    color: var(--fg-3);
   }
-  .cal-foot b.text-pos {
-    color: var(--pos);
+  .cal-tile.out:not(.is-sel) > :not(.cal-hit) {
+    opacity: 0.7;
   }
-  .cal-foot b.bad {
-    color: var(--neg);
+  .cal-tile.past .cal-dot,
+  .cal-tile.past .cal-line b {
+    opacity: 0.55;
   }
-  .cal-foot b.warn {
-    color: var(--sav);
+  .cal-expanded {
+    z-index: 40;
+    width: max(var(--radix-popover-trigger-width), 290px);
+    max-height: var(--radix-popover-content-available-height);
+    overflow-y: auto;
+    padding: 8px 12px 6px;
+    border: 1px solid var(--brand);
+    border-radius: 12px;
+    background: var(--raised);
+    box-shadow: 0 16px 44px rgb(0 0 0 / 0.45);
+    outline: none;
+  }
+  /* Out of the way while one of its payments is dragged; removing it would end the drag. */
+  .cal-expanded.dragging {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cal-expanded-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 30px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-2);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .cal-expanded .cal-pay {
+    min-height: 36px;
+  }
+  .cal-expanded .cal-pay[draggable="true"] {
+    cursor: grab;
+  }
+  .cal-daybar {
+    display: none;
+    gap: 2px;
+    height: 5px;
+  }
+  .cal-daybar i {
+    min-width: 5px;
+    border-radius: 3px;
   }
   /* payment rows: every amount ends on the same right edge */
   .cal-pays {
@@ -3692,6 +3722,11 @@
   .cal-list .cal-pay.plain {
     padding-left: 33px;
   }
+  .cal-list-month {
+    padding: 14px 16px 10px;
+    font-size: 15px;
+    font-weight: 650;
+  }
   .cal-block-head {
     display: flex;
     align-items: center;
@@ -3719,21 +3754,16 @@
     background: color-mix(in srgb, var(--brand) 16%, var(--panel));
   }
   .cal-stand {
-    font-size: 13px;
-    color: var(--fg-3);
-    white-space: nowrap;
-  }
-  .cal-stand b {
-    margin-left: 5px;
     font-size: 14.5px;
     font-weight: 600;
-    color: var(--fg);
+    white-space: nowrap;
   }
-  .cal-stand .bad,
+  .cal-stand.bad,
   .cal-big.bad {
     color: var(--neg);
   }
-  .cal-stand .warn {
+  .cal-stand.warn,
+  .cal-big.warn {
     color: var(--sav);
   }
   /* side cards */
@@ -3746,11 +3776,6 @@
     font-weight: 650;
     letter-spacing: -0.035em;
     line-height: 1.2;
-  }
-  .cal-sub {
-    margin: 0;
-    font-size: 13.5px;
-    color: var(--fg-3);
   }
   .cal-split {
     margin-top: 12px;
@@ -3811,16 +3836,124 @@
   .cal-undated span {
     flex: 1;
   }
+  .cal-undated small {
+    display: block;
+    color: var(--sav);
+  }
   .cal-undated svg:first-child {
     color: var(--brand);
   }
   .cal-undated:hover span {
     color: var(--brand);
   }
-  .cal-start {
+  .cal-account.ask {
+    border-color: color-mix(in srgb, var(--brand) 55%, transparent);
+  }
+  .cal-account h2 small {
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--fg-3);
+  }
+  .cal-account .calc {
     margin-top: 10px;
-    font-size: 18px;
+    padding-top: 0;
+    border-color: var(--line);
+  }
+  .cal-account .cl {
+    min-height: 38px;
+  }
+  .cal-account .cl.res {
+    margin-top: -1px;
+    font-size: 14.5px;
+  }
+  /* Reads as a big number until it is pointed at. */
+  .cal-start {
+    position: relative;
+    margin-top: 6px;
+  }
+  .cal-start input {
+    width: 100%;
+    height: 52px;
+    padding: 0 40px 0 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 31px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    outline: none;
+  }
+  .cal-start:hover input,
+  .cal-start input:focus,
+  .cal-start.blank input {
+    padding-left: 12px;
+    border-color: var(--line-2);
+    background: var(--field);
+  }
+  .cal-start input:focus,
+  .cal-start.blank input {
+    border-color: var(--brand);
+  }
+  .cal-start input.invalid {
+    border-color: var(--neg);
+  }
+  .cal-start input::placeholder {
+    color: var(--fg-3);
+    opacity: 0.6;
+  }
+  .cal-start > svg {
+    position: absolute;
+    top: 19px;
+    right: 10px;
+    color: var(--fg-3);
+    pointer-events: none;
+  }
+  .cal-go {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: var(--brand);
+    color: #fff;
+  }
+  .cal-lowest {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    margin-top: 6px;
+    padding: 0 11px;
+    border-radius: 9px;
+    background: var(--hover);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .cal-lowest:hover {
+    background: var(--line-2);
+  }
+  .cal-lowest svg {
+    flex: none;
+    color: var(--fg-3);
+  }
+  .cal-lowest small {
+    margin-left: 4px;
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  .cal-lowest b {
+    margin-left: auto;
     font-weight: 600;
+  }
+  .cal-lowest.bad b {
+    color: var(--neg);
+  }
+  .cal-lowest.warn b {
+    color: var(--sav);
   }
   .cal-intro {
     padding: 24px;
@@ -3834,22 +3967,6 @@
     max-width: 60ch;
     margin: 6px 0 0;
     color: var(--fg-2);
-  }
-  .cal-intro > p.note {
-    margin-top: 12px;
-    color: var(--fg-3);
-  }
-  .cal-intro form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 16px;
-  }
-  .cal-intro .field {
-    width: 200px;
-  }
-  .cal-intro .btn {
-    height: 44px;
   }
   /* calendar dialogs */
   .cal-daypick,
@@ -3912,11 +4029,18 @@
     flex: 1;
     height: 36px;
   }
-  @media (min-width: 1081px) {
+  /* One screen: the weeks share the height that is left. */
+  @media (min-width: 1200px) {
+    .cal-wrap {
+      padding-bottom: 18px;
+    }
+    .cal-tiles {
+      height: calc(100dvh - 156px - env(safe-area-inset-top));
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
     .cal-side {
-      position: sticky;
-      top: calc(74px + env(safe-area-inset-top));
-      max-height: calc(100dvh - 90px - env(safe-area-inset-top));
+      max-height: calc(100dvh - 156px - env(safe-area-inset-top));
       overflow-y: auto;
       scrollbar-width: none;
     }
@@ -3924,37 +4048,107 @@
       flex-shrink: 0;
     }
   }
-  /* Leave the month enough room for payment names. */
-  @media (max-width: 1560px) {
-    .cal-cell {
-      padding-inline: 8px;
+  /* Wider than the other pages: every extra pixel goes into readable names. */
+  @media (min-width: 1700px) {
+    .cal-wrap {
+      max-width: 2140px;
     }
-    .cal-row {
-      gap: 6px;
-      font-size: 12.5px;
+    .cal-layout {
+      grid-template-columns: minmax(0, 1fr) 330px;
     }
   }
-  @media (max-width: 1200px) {
-    .cal-row b,
-    .cal-more b {
+  @media (min-width: 641px) and (max-width: 1420px) {
+    .cal-tiles {
+      --gap: 6px;
+    }
+    .cal-tile {
+      padding: 6px 3px;
+    }
+    .cal-line {
+      gap: 6px;
+      font-size: 13.5px;
+    }
+    .cal-line b,
+    .cal-long {
+      display: none;
+    }
+    .cal-short {
+      display: inline;
+    }
+    .cal-tile-head {
+      padding: 0 4px;
+    }
+    .cal-num.cal-new-month {
+      padding: 0 4px;
+      font-size: 12px;
+      letter-spacing: -0.02em;
+    }
+    .cal-line em {
+      margin-left: auto;
+    }
+    .cal-bal {
+      font-size: 14.5px;
+    }
+    .cal-wide.long {
+      font-size: 12.5px;
+      letter-spacing: -0.03em;
+    }
+    .cal-lowest > svg {
       display: none;
     }
   }
-  /* Tablets: the month on top, day and assumptions side by side, the curve below. */
-  @media (max-width: 1080px) {
+  @media (min-width: 641px) and (max-height: 820px) {
+    .cal-tile {
+      padding-block: 4px;
+    }
+    .cal-tile-head {
+      margin-bottom: 1px;
+    }
+    .cal-line {
+      height: 25px;
+    }
+  }
+  /* The page scrolls here, so the weeks need a height of their own. */
+  @media (min-width: 641px) and (max-width: 1199px) {
+    .cal-week {
+      min-height: 156px;
+    }
+  }
+  @media (max-width: 1199px) {
+    .cal-tile-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+  }
+  @media (min-width: 641px) and (max-width: 1000px) {
+    .cal-title .h1 {
+      min-width: 0;
+    }
+    .cal-head .seg button {
+      width: 38px;
+      padding: 0;
+    }
+    .cal-head .seg button span {
+      display: none;
+    }
+  }
+  /* Tablets: the month on top, day and account side by side, curve and scenarios below. */
+  @media (max-width: 900px) {
     .cal-layout {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .cal-board {
-      min-height: 0;
     }
     .cal-side {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: start;
     }
-    .cal-curvecard {
-      grid-row: 2;
+    .cal-account {
+      grid-row: 1;
+      grid-column: 2;
+    }
+    .cal-curvecard,
+    .cal-base {
       grid-column: 1 / -1;
     }
     .cal-chart {
@@ -3962,12 +4156,21 @@
     }
   }
   @media (max-width: 760px) {
+    .cal-wrap {
+      padding-top: 14px;
+    }
     .cal-title {
       gap: 12px;
     }
     .cal-title .h1 {
-      min-width: 0;
       font-size: 23px;
+    }
+    .cal-try {
+      width: 44px;
+      padding: 0;
+    }
+    .cal-try span {
+      display: none;
     }
     .cal-list .cal-pay small {
       display: block;
@@ -3977,12 +4180,8 @@
     .cal-intro {
       padding: 18px;
     }
-    .cal-intro .field,
-    .cal-intro form .btn {
-      width: 100%;
-    }
   }
-  /* Phones: a cell has room for the day, its balance and one mark per payment. */
+  /* Phones: a tile has room for the day, its balance and a colour bar; the names are in the day card below. */
   @media (max-width: 640px) {
     .cal-head {
       flex-wrap: wrap;
@@ -3993,79 +4192,105 @@
       display: none;
     }
     .cal-title {
-      width: 100%;
+      flex: 1 1 100%;
       justify-content: space-between;
     }
+    .cal-title .h1 {
+      min-width: 0;
+    }
     .cal-head .seg {
-      width: 100%;
+      flex: 1;
     }
     .cal-head .seg button {
       flex: 1;
       height: 34px;
     }
-    .cal-weekdays span {
-      padding: 7px 0;
-      text-align: center;
+    .cal-try {
+      align-self: stretch;
+      height: auto;
     }
-    .cal-cell {
-      min-height: 64px;
-      padding: 4px 2px 7px;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 22px 18px 10px;
-      justify-items: center;
+    .cal-tiles {
+      --gap: 4px;
+    }
+    .cal-weekdays span {
+      padding: 0 6px;
+    }
+    .cal-week {
+      min-height: 66px;
+    }
+    .cal-tile {
+      justify-content: space-between;
+      padding: 4px 5px 6px;
+      border-radius: 9px;
+    }
+    .cal-tile-head {
+      margin: 0;
+      padding: 0;
     }
     .cal-num {
-      height: 22px;
-      margin: 0;
+      height: 20px;
+      margin-left: -3px;
       font-size: 13px;
     }
     .cal-bal,
-    .cal-cell.still:not(.is-sel, .is-today) .cal-bal {
-      justify-self: center;
-      font-size: 12px;
+    .cal-tile.still .cal-bal {
+      font-size: 13px;
       line-height: 18px;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
     }
-    .cal-unit,
-    .cal-rows,
-    .cal-low {
+    .cal-lines,
+    .cal-wide,
+    .cal-long {
       display: none;
     }
-    .cal-dots {
-      grid-row: 3;
-      align-self: center;
+    .cal-short {
+      display: inline;
+    }
+    .cal-num.cal-new-month {
+      margin-left: -3px;
+      padding: 0 3px;
+      font-size: 11px;
+      letter-spacing: -0.03em;
+      line-height: 20px;
+    }
+    .cal-phone {
+      display: inline;
+    }
+    .cal-phone.long {
+      font-size: 11.5px;
+    }
+    .cal-daybar {
       display: flex;
-      gap: 2px;
     }
-    .cal-dots .cal-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 2px;
-    }
-    .cal-dots .cal-flask {
-      width: 9px;
-      height: 9px;
-    }
-    .cal-foot {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px 14px;
-      padding: 12px 14px;
-    }
-    .cal-foot span {
+    /* The account comes first until its balance is known, then after the selected day. */
+    .cal-layout {
       display: flex;
       flex-direction: column;
-    }
-    .cal-foot b {
-      margin: 0;
-      font-size: 15px;
-    }
-    .cal-foot small {
-      display: none;
+      align-items: stretch;
+      gap: 12px;
     }
     .cal-side {
-      display: flex;
-      align-items: stretch;
+      display: contents;
+    }
+    .cal-account.ask,
+    .is-list .cal-account {
+      order: -1;
+    }
+    /* The list already shows every payment of every day. */
+    .is-list .cal-day {
+      display: none;
+    }
+    .cal-day {
+      order: 1;
+    }
+    .cal-layout:not(.is-list) .cal-account:not(.ask) {
+      order: 2;
+    }
+    .cal-curvecard {
+      order: 3;
+    }
+    .cal-base {
+      order: 4;
     }
     .cal-chart {
       height: 170px;

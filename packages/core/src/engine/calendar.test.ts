@@ -45,9 +45,9 @@ describe("buildCalendar", () => {
     expect(c.on("2027-02-10").balance).toBe(2100);
   });
 
-  it("books variable costs and undated payments every Monday for the whole week", () => {
-    // 310 variable + 120 / 12 undated yearly bill - 10 undated income = 310 a month: 10 a day in January.
-    const c = run([pay("bill", -120, null, "yearly"), pay("extra", 10, null)], { variable: 310 });
+  it("books variable costs and undated costs every Monday for the whole week", () => {
+    // 300 variable + 120 / 12 undated yearly bill = 310 a month: 10 a day in January.
+    const c = run([pay("bill", -120, null, "yearly")], { variable: 300 });
     // 11 January 2027 is a Monday.
     expect(c.on("2027-01-11").events).toMatchObject([{ key: EVERYDAY, kind: "everyday" }]);
     expect(c.on("2027-01-11").balance).toBeCloseTo(930, 8);
@@ -55,6 +55,18 @@ describe("buildCalendar", () => {
     expect(c.on("2027-01-31").balance).toBeCloseTo(1000 - 21 * 10, 8);
     // The same 310 are gone after February, which has only 28 days (and ends on a Sunday).
     expect(c.on("2027-02-28").balance).toBeCloseTo(1000 - 210 - 310, 8);
+  });
+
+  it("leaves income without a date out until it gets one", () => {
+    const undated = run([pay("salary", 3000, null)], { variable: 310 });
+    // Only the 310 variable costs, 10 a day in January.
+    expect(undated.on("2027-01-11").events).toMatchObject([{ key: EVERYDAY, amount: expect.closeTo(-70, 8) }]);
+    expect(undated.on("2027-01-31").balance).toBeCloseTo(1000 - 210, 8);
+    const dated = run([pay("salary", 3000, "2026-01-27")], { variable: 310 });
+    expect(dated.on("2027-01-31").balance).toBeCloseTo(1000 - 210 + 3000, 8);
+    // Carried forward from an older balance, it is missing as well.
+    const carried = run([pay("salary", 3000, null)], { balance: { amount: 1000, date: "2026-12-20" } });
+    expect(carried.todayBalance).toBe(1000);
   });
 
   it("books the rest of the current week tomorrow", () => {

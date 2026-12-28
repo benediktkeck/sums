@@ -9,9 +9,8 @@ import { BalanceChart } from "../calendar/balance-chart";
 import { CalendarDialogs } from "../calendar/calendar-dialogs";
 import { DayList } from "../calendar/day-list";
 import { monthYear } from "../calendar/labels";
-import { MonthGrid } from "../calendar/month-grid";
-import { MonthSums } from "../calendar/month-sums";
-import { BalanceIntro, BaseCard, DayCard } from "../calendar/side-cards";
+import { MonthTiles } from "../calendar/month-tiles";
+import { AccountCard, AssumptionsCard, DayCard, TrialButton } from "../calendar/side-cards";
 import { useCalendar, type CalendarState, type Range } from "../calendar/use-calendar";
 import { useToday } from "../expense-dates";
 import { PageHeader, Wrap } from "../page";
@@ -41,10 +40,11 @@ export function CalendarView() {
   return <Calendar today={today} />;
 }
 
-/** The month fills the page; the selected day, a small curve and the assumptions share one narrow column. */
+/** The month fills the page; the account, the selected day, a small curve and the assumptions share one narrow column. */
 function Calendar({ today }: { today: Ymd }) {
   const cal = useCalendar(today);
-  const [view, setView] = useState<View>("month");
+  // Phones start with the list, which has room for names; this only runs in the browser.
+  const [view, setView] = useState<View>(() => (window.matchMedia("(max-width: 640px)").matches ? "list" : "month"));
   useNewItemShortcut(() => cal.setDialog({ type: "trial", date: cal.selected < today ? today : cal.selected }));
 
   if (cal.payments.length === 0 && cal.variable === 0) {
@@ -62,32 +62,35 @@ function Calendar({ today }: { today: Ymd }) {
     );
   }
 
-  const days = cal.days.filter((d) => d.date >= cal.month && d.date < addMonths(cal.month, 1));
+  // The list runs as far as the month view does, into the next month.
+  const listed = cal.days.filter((d) => d.date >= today && d.date >= cal.month && d.date <= cal.weeks.at(-1)![6]);
   const curve = cal.days.filter((d): d is CalendarDay & { balance: number } => d.balance !== null && d.date >= cal.from && d.date <= cal.to);
 
   return (
-    <Wrap>
+    <Wrap className="cal-wrap">
       <div className="head cal-head">
         <MonthTitle cal={cal} />
         <div className="sp" />
         <div className="seg" role="group" aria-label="Darstellung">
           {VIEWS.map(([key, label, Icon]) => (
-            <button key={key} className={view === key ? "a" : ""} aria-pressed={view === key} onClick={() => setView(key)}>
+            <button key={key} className={view === key ? "a" : ""} aria-label={label} aria-pressed={view === key} onClick={() => setView(key)}>
               <Icon size={15} />
-              {label}
+              <span>{label}</span>
             </button>
           ))}
         </div>
+        <TrialButton cal={cal} />
       </div>
-      <div className="cal-layout">
-        <div className="cal-main">
-          {!cal.balance && <BalanceIntro cal={cal} />}
-          <section className={`panel cal-board ${view === "list" ? "is-list" : ""}`} aria-label={monthYear(cal.month)}>
-            {view === "month" ? <MonthGrid cal={cal} days={days} /> : <DayList cal={cal} days={days.filter((d) => d.date >= today)} />}
-            <MonthSums cal={cal} days={days} />
+      <div className={`cal-layout ${view === "list" ? "is-list" : ""}`}>
+        {view === "month" ? (
+          <MonthTiles key={cal.month} cal={cal} />
+        ) : (
+          <section className="panel" aria-label="Liste">
+            <DayList cal={cal} days={listed} />
           </section>
-        </div>
+        )}
         <aside className="cal-side" aria-label="Details">
+          <AccountCard cal={cal} />
           <DayCard cal={cal} />
           {curve.length > 1 && (
             <section className="card cal-curvecard" aria-label="Verlauf des Kontostands">
@@ -104,7 +107,7 @@ function Calendar({ today }: { today: Ymd }) {
               <BalanceChart days={curve} selected={cal.selected} onSelect={cal.select} month={cal.month} />
             </section>
           )}
-          <BaseCard cal={cal} />
+          <AssumptionsCard cal={cal} />
         </aside>
       </div>
       <CalendarDialogs cal={cal} />
@@ -114,10 +117,7 @@ function Calendar({ today }: { today: Ymd }) {
 
 /** The shown month is the title of the page. */
 function MonthTitle({ cal }: { cal: CalendarState }) {
-  const step = (n: number) => {
-    const target = addMonths(cal.month, n);
-    cal.select(target < cal.today ? cal.today : target);
-  };
+  const step = (n: number) => cal.goToMonth(addMonths(cal.month, n));
   return (
     <div className="cal-title">
       <h1 className="h1" aria-live="polite">
@@ -127,7 +127,7 @@ function MonthTitle({ cal }: { cal: CalendarState }) {
         <button aria-label="Voriger Monat" disabled={cal.month <= cal.first} onClick={() => step(-1)}>
           <ChevronLeft size={18} />
         </button>
-        <button onClick={() => cal.select(cal.today)}>Heute</button>
+        <button onClick={() => cal.goToMonth(cal.first)}>Heute</button>
         <button aria-label="Nächster Monat" disabled={addMonths(cal.month, 1) > cal.last} onClick={() => step(1)}>
           <ChevronRight size={18} />
         </button>

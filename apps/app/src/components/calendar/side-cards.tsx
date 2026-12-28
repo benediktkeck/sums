@@ -1,22 +1,127 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarPlus, ChevronRight, CircleAlert, FlaskConical } from "lucide-react";
-import { formatDate, formatEur } from "@sums/core/format";
-import { dayTone } from "@sums/core/engine/calendar";
+import { ArrowRight, CalendarPlus, ChevronRight, CircleAlert, FlaskConical, Pencil, TrendingDown } from "lucide-react";
+import { formatAmount, formatDelta, formatEur, parseAmount } from "@sums/core/format";
+import { monthlyEquivalent } from "@sums/core/engine/calculate";
+import { dayTone, lowestDay, undatedIncome } from "@sums/core/engine/calendar";
+import { addDays } from "@sums/core/engine/schedule";
+import { NO_AUTOFILL } from "@/lib/no-autofill";
 import { usePlan } from "../plan-provider";
 import { ScenarioCard } from "../scenarios";
-import { NumberInput } from "../ui-bits";
+import { Op } from "../ui-bits";
 import { PaymentRow } from "./day-list";
-import { longDate, shortDate } from "./labels";
+import { longDate, monthName, monthOf, shortDate, wholeEur } from "./labels";
 import type { CalendarState } from "./use-calendar";
 
 /** Opens an empty trial booking for the selected day, or for today when that day is over. */
-export function TrialButton({ cal, className = "" }: { cal: CalendarState; className?: string }) {
+export function TrialButton({ cal }: { cal: CalendarState }) {
   return (
-    <button className={`btn ${className}`} onClick={() => cal.setDialog({ type: "trial", date: cal.selected < cal.today ? cal.today : cal.selected })}>
-      <FlaskConical /> Buchung ausprobieren
+    <button className="btn p cal-try" aria-label="Buchung ausprobieren" onClick={() => cal.setDialog({ type: "trial", date: cal.selected < cal.today ? cal.today : cal.selected })}>
+      <FlaskConical /> <span>Buchung ausprobieren</span>
     </button>
+  );
+}
+
+/** What is in the account today. Everything is calculated from it; an emptied field forgets it again. */
+function BalanceInput({ cal }: { cal: CalendarState }) {
+  const [text, setText] = useState<string | null>(null);
+  const known = cal.todayBalance;
+  const editable = known === null ? "" : formatAmount(known).replace(/\./g, "");
+  const value = text === null ? known : parseAmount(text);
+  const invalid = text !== null && text.trim() !== "" && value === null;
+  const commit = () => {
+    // Untouched text must not turn a balance that was carried forward into an entered one.
+    if (text !== null && text !== editable && !invalid) cal.setBalance(value);
+    setText(null);
+  };
+  return (
+    <div className={`cal-start ${known === null ? "blank" : ""}`}>
+      <input
+        {...NO_AUTOFILL}
+        className={`n ${invalid ? "invalid" : ""}`}
+        aria-label="Kontostand heute in Euro"
+        aria-invalid={invalid}
+        inputMode="decimal"
+        placeholder="0,00 €"
+        value={text ?? (known === null ? "" : formatEur(known))}
+        onFocus={(e) => {
+          setText(editable);
+          const el = e.currentTarget;
+          requestAnimationFrame(() => el.select());
+        }}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") setText(null);
+        }}
+      />
+      {known === null ? (
+        // Leaving the field already saves; the button gives the tap somewhere to go.
+        <button className="cal-go" aria-label="Kontostand übernehmen">
+          <ArrowRight size={18} />
+        </button>
+      ) : (
+        <Pencil size={15} aria-hidden />
+      )}
+    </div>
+  );
+}
+
+/** The account as a sum, built like "Was bleibt übrig?"; in the current month only what is still ahead. */
+export function AccountCard({ cal }: { cal: CalendarState }) {
+  const days = cal.days.filter((d) => monthOf(d.date) === monthOf(cal.month));
+  const current = cal.month === cal.first;
+  const ahead = days.flatMap((d) => (d.date > cal.today ? d.events : d.date === cal.today ? d.events.filter((e) => e.kind === "trial") : []));
+  const incoming = ahead.reduce((sum, e) => sum + Math.max(0, e.amount), 0);
+  const outgoing = ahead.reduce((sum, e) => sum - Math.min(0, e.amount), 0);
+  const before = current ? null : (cal.days.find((d) => d.date === addDays(cal.month, -1))?.balance ?? null);
+  const end = days.at(-1)?.balance ?? null;
+  const low = lowestDay(days);
+  return (
+    <section className={`card cal-account ${cal.balance ? "" : "ask"}`} aria-label="Konto">
+      <h2>
+        Kontostand heute
+        {cal.balance && cal.balance.date < cal.today && <small title="Seitdem nach Plan weitergerechnet">Stand vom {shortDate(cal.balance.date)}</small>}
+      </h2>
+      <BalanceInput cal={cal} />
+      <div className="calc">
+        {before !== null && (
+          <div className="cl">
+            <Op />
+            <span className="k">Anfang {monthName(cal.month)}</span>
+            <span className="v n">{formatEur(before)}</span>
+          </div>
+        )}
+        <div className="cl">
+          <Op op="+" color="var(--pos)" />
+          <span className="k">{current ? "Kommt noch" : "Kommt rein"}</span>
+          <span className="v n">{formatEur(incoming)}</span>
+        </div>
+        <div className="cl">
+          <Op op="−" color="var(--s-fixed)" />
+          <span className="k">{current ? "Geht noch ab" : "Geht ab"}</span>
+          <span className="v n">{formatEur(outgoing)}</span>
+        </div>
+        {end !== null && (
+          <div className="cl res">
+            <Op op="=" />
+            <span className="k">Ende {monthName(cal.month)}</span>
+            <span className={`v n ${end < -0.005 ? "text-neg" : ""}`}>{formatEur(end)}</span>
+          </div>
+        )}
+      </div>
+      {low && (
+        <button className={`cal-lowest ${dayTone(low)}`} onClick={() => cal.select(low.date)}>
+          <TrendingDown size={16} />
+          <span>
+            Tiefster Stand <small>{shortDate(low.date)}</small>
+          </span>
+          <b className="n">{wholeEur(low.balance)}</b>
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -25,20 +130,18 @@ export function DayCard({ cal }: { cal: CalendarState }) {
   const d = cal.day;
   const tone = dayTone(d);
   const free = d.balance === null ? 0 : d.balance - d.reserved;
-  // Today's payments are part of a balance that was entered today.
-  const included = d.date === cal.today && cal.balance?.date === cal.today;
+  const isToday = d.date === cal.today;
+  // Today's balance is the big number of the account card, unless a trial booking changes it.
+  const repeated = isToday && d.balance === cal.todayBalance;
   return (
     <section className="card cal-day" aria-live="polite" aria-label="Ausgewählter Tag">
       <h2 className="!justify-start">
         {longDate(d.date)}
-        {d.date === cal.today && <span className="tag brand">heute</span>}
+        {isToday && <span className="tag brand">heute</span>}
       </h2>
-      {d.balance === null ? (
-        <p className="note !mt-2">{d.date < cal.today ? "Schon vorbei. Der Stand wird ab heute gerechnet." : "Trag den Kontostand ein, dann steht hier, wie viel da sein sollte."}</p>
-      ) : (
+      {d.balance !== null && (
         <>
-          <div className={`cal-big n ${tone}`}>{formatEur(d.balance)}</div>
-          <p className="cal-sub">sollten abends auf dem Konto sein</p>
+          {!repeated && <div className={`cal-big n ${tone}`}>{formatEur(d.balance)}</div>}
           <div className="cal-split">
             <p className="k-savings">
               <i className="cal-dot" />
@@ -59,58 +162,25 @@ export function DayCard({ cal }: { cal: CalendarState }) {
           )}
         </>
       )}
-      <div className="cal-pays">
-        {d.events.map((e) => (
-          <PaymentRow key={e.key} cal={cal} event={e} date={d.date} />
-        ))}
-        {!included && d.events.length === 0 && <p className="note !mt-2">Keine Zahlung an diesem Tag.</p>}
-        {included && <p className="note !mt-2">Was heute abgeht oder ankommt, steckt schon im eingetragenen Stand.</p>}
-      </div>
-      <TrialButton cal={cal} className="mt-3.5 w-full" />
-    </section>
-  );
-}
-
-/** Asks for the balance everything else is calculated from. */
-export function BalanceIntro({ cal }: { cal: CalendarState }) {
-  const [amount, setAmount] = useState(0);
-  return (
-    <section className="panel cal-intro">
-      <h2>Wie viel ist heute auf dem Konto?</h2>
-      <p>Von diesem Stand aus rechnet der Kalender jeden Tag weiter: Zahlungen an ihrem Termin, den Alltag jeden Montag für die ganze Woche.</p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          cal.setBalance(amount);
-        }}
-      >
-        <NumberInput className="field num" label="Kontostand heute" value={amount} onChange={setAmount} />
-        <button type="submit" className="btn p">
-          Kalender berechnen
-        </button>
-      </form>
-      <p className="note">Gemeint ist das Konto, über das alles läuft, samt Geld, das du dort für Jahresrechnungen liegen lässt.</p>
-    </section>
-  );
-}
-
-/** What the calendar is calculated from: balance, scenarios, trial bookings and payments still without a date. */
-export function BaseCard({ cal }: { cal: CalendarState }) {
-  const { plan } = usePlan();
-  const undated = cal.payments.filter((p) => !p.dueDate).length;
-  if (!cal.balance && cal.trials.length === 0 && plan.switches.length === 0 && undated === 0) return null;
-  return (
-    <section className="card cal-base" aria-label="Grundlage">
-      {cal.balance && (
-        <div>
-          <h2>Kontostand heute</h2>
-          <NumberInput className="field cal-start" label="Kontostand heute" value={cal.todayBalance ?? cal.balance.amount} onChange={(v) => cal.setBalance(v)} />
-          <p className="note !mt-2">
-            {cal.balance.date < cal.today && <>Aus dem Stand vom {formatDate(cal.balance.date)} nach Plan weitergerechnet. </>}
-            Weicht dein echtes Konto ab, trag den Stand neu ein.
-          </p>
+      {d.events.length > 0 && (
+        <div className="cal-pays">
+          {d.events.map((e) => (
+            <PaymentRow key={e.key} cal={cal} event={e} date={d.date} />
+          ))}
         </div>
       )}
+    </section>
+  );
+}
+
+/** What the forecast assumes: scenarios, trial bookings and payments still without a date. */
+export function AssumptionsCard({ cal }: { cal: CalendarState }) {
+  const { plan } = usePlan();
+  const undated = cal.payments.filter((p) => !p.dueDate).length;
+  const missing = undatedIncome(cal.payments).reduce((sum, p) => sum + monthlyEquivalent(p.amount, p.interval), 0);
+  if (cal.trials.length === 0 && plan.switches.length === 0 && undated === 0) return null;
+  return (
+    <section className="card cal-base" aria-label="Grundlage">
       {plan.switches.length > 0 && (
         <div>
           <ScenarioCard bare />
@@ -124,7 +194,6 @@ export function BaseCard({ cal }: { cal: CalendarState }) {
               <PaymentRow key={t.id} cal={cal} date={t.date} event={{ key: t.id, name: `${t.name}, ${shortDate(t.date)}`, kind: "trial", amount: t.amount, interval: null }} />
             ))}
           </div>
-          <p className="note !mt-1">Nur in diesem Browser, dein Plan bleibt unverändert.</p>
         </div>
       )}
       {undated > 0 && (
@@ -132,6 +201,7 @@ export function BaseCard({ cal }: { cal: CalendarState }) {
           <CalendarPlus size={17} />
           <span>
             {undated} {undated === 1 ? "Zahlung" : "Zahlungen"} ohne Termin
+            {missing > 0 && <small>{formatDelta(missing)} im Monat fehlen im Kontostand</small>}
           </span>
           <ChevronRight size={16} />
         </button>

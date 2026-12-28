@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- New calendar layout: days with payments are tiles, empty days step back. The first and last row reach into the neighbouring months, and in the last week of a month the following week is shown too. The month fits on one screen on most desktops. Days with many payments are grouped by category and can be expanded to see every one. A label marks where the next month starts, and large screens use more of their width.
+- Phones open the calendar as a list.
+- The account balance is now a card at the side: today's balance (click to change it, empty it to remove it), what still comes in and goes out, the end of the month and the lowest day.
+- Calendar: income without a date no longer reduces or reverses the weekly booking for everyday costs. It is left out of the balance until it has a date, and the calendar shows how much is missing.
+
 ## 1.1.1
 
 - Date fields have their own date picker instead of the browser's: type a date (`1.3.` is enough) or pick it from a calendar; on phones and tablets it opens as a sheet.

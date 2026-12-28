@@ -4,13 +4,13 @@ import { useState } from "react";
 import { NO_AUTOFILL } from "@/lib/no-autofill";
 import { formatDate, formatDelta } from "@sums/core/format";
 import { monthlyEquivalent } from "@sums/core/engine/calculate";
-import { nextDates, type Payment } from "@sums/core/engine/calendar";
+import { nextDates, undatedCosts, type Payment } from "@sums/core/engine/calendar";
 import { daysInMonthOf, nextDueDate, type Ymd } from "@sums/core/engine/schedule";
 import { INTERVAL_LABEL, newId } from "@sums/core/model/ops";
 import { DatePicker } from "@/components/ui/date-picker";
 import { usePlan } from "../plan-provider";
 import { Field, FormDialog, NumberInput } from "../ui-bits";
-import { dayOf, longDate, monthShort, rhythm, yearOf } from "./labels";
+import { amountTone, dayOf, longDate, monthShort, rhythm, yearOf } from "./labels";
 import type { CalendarState } from "./use-calendar";
 
 export function CalendarDialogs({ cal }: { cal: CalendarState }) {
@@ -80,7 +80,7 @@ function PaymentDialog({ cal, payment, onClose }: { cal: CalendarState; payment:
     >
       <p className="flex justify-between gap-3 text-fg-3">
         {INTERVAL_LABEL[payment.interval]}
-        <b className="n font-semibold whitespace-nowrap text-fg">{formatDelta(payment.amount)}</b>
+        <b className={`n font-semibold whitespace-nowrap ${amountTone(payment.amount) || "text-fg"}`}>{formatDelta(payment.amount)}</b>
       </p>
       <p className="lbl">{payment.kind === "income" ? "Kommt am" : "Fällig am"}</p>
       <DuePicker payment={payment} value={due} today={cal.today} onChange={setDue} />
@@ -95,6 +95,8 @@ function PaymentDialog({ cal, payment, onClose }: { cal: CalendarState; payment:
               </>
             )}
           </>
+        ) : payment.amount > 0 ? (
+          "Ohne Termin fehlt dieses Geld im Kontostand."
         ) : (
           "Ohne Termin zählt der Betrag zum Alltag, der jeden Montag für die Woche abgezogen wird."
         )}
@@ -106,11 +108,12 @@ function PaymentDialog({ cal, payment, onClose }: { cal: CalendarState; payment:
 /** Explains the weekly booking: which costs without a date it adds up. */
 function EverydayDialog({ cal, onClose }: { cal: CalendarState; onClose: () => void }) {
   const { plan, result } = usePlan();
-  const undated = cal.payments.filter((p) => !p.dueDate);
+  const undated = undatedCosts(cal.payments);
   const parts = [
     ...plan.variableCosts.map((v) => ({ key: v.id, name: v.label, amount: -(result.variable.items[v.id] ?? 0) })),
     ...undated.map((p) => ({ key: p.key, name: p.name, amount: monthlyEquivalent(p.amount, p.interval) })),
   ].filter((p) => Math.abs(p.amount) >= 0.005);
+  const perMonth = parts.reduce((sum, p) => sum + p.amount, 0);
   return (
     <FormDialog
       title="Alltag"
@@ -125,18 +128,18 @@ function EverydayDialog({ cal, onClose }: { cal: CalendarState; onClose: () => v
       }
     >
       <p className="note !mt-0 !mb-3">
-        Für Einkäufe, Tanken und Ähnliches gibt es keinen festen Tag. Deshalb zieht der Kalender jeden Montag ab, was die Woche bis Sonntag laut Plan kostet. So steht nie mehr da, als wirklich übrig ist.
+        Für Einkäufe, Tanken und Ähnliches gibt es keinen festen Tag. Deshalb zieht der Kalender jeden Montag ab, was die Woche bis Sonntag laut Plan kostet.
       </p>
       <div className="cal-pays">
         {parts.map((p) => (
           <div className="cal-pay" key={p.key}>
             <span>{p.name || "(ohne Namen)"}</span>
-            <b className="n">{formatDelta(p.amount)}</b>
+            <b className={`n ${amountTone(p.amount)}`}>{formatDelta(p.amount)}</b>
           </div>
         ))}
         <div className="cal-pay">
           <span className="font-semibold">Pro Monat</span>
-          <b className="n !font-semibold">{formatDelta(parts.reduce((sum, p) => sum + p.amount, 0))}</b>
+          <b className={`n !font-semibold ${amountTone(perMonth)}`}>{formatDelta(perMonth)}</b>
         </div>
       </div>
     </FormDialog>
@@ -152,13 +155,13 @@ function DatesDialog({ cal, onClose }: { cal: CalendarState; onClose: () => void
   const active = open ?? rows.find((p) => !p.dueDate)?.key;
   return (
     <FormDialog title="Termine eintragen" onClose={onClose} cancelLabel="Fertig">
-      <p className="note !mt-0 !mb-3">Tag antippen, dann geht es mit der nächsten Zahlung weiter. Was offen bleibt, zählt zum Alltag, der jeden Montag abgezogen wird.</p>
+      <p className="note !mt-0 !mb-3">Tag antippen, dann geht es mit der nächsten Zahlung weiter. Offene Ausgaben zählen zum Alltag, offene Einnahmen fehlen im Kontostand.</p>
       {rows.map((p) => (
         <div className="cal-duerow" key={p.key}>
           <button type="button" className="cal-duehead" aria-expanded={active === p.key} onClick={() => setOpen(active === p.key ? "" : p.key)}>
             <span>{p.name || "(ohne Namen)"}</span>
             <small className={p.dueDate ? "text-pos" : ""}>{rhythm(p, cal.today)}</small>
-            <b className="n">{formatDelta(p.amount)}</b>
+            <b className={`n ${amountTone(p.amount)}`}>{formatDelta(p.amount)}</b>
           </button>
           {active === p.key && (
             <DuePicker
@@ -210,7 +213,6 @@ function TrialDialog({ cal, id, date, onClose }: { cal: CalendarState; id?: stri
           : undefined
       }
     >
-      <p className="note !mt-0 !mb-3">Eine einmalige Buchung nur im Kalender. Dein Plan bleibt, wie er ist.</p>
       <div className="seg cal-seg-wide" role="group" aria-label="Richtung">
         <button type="button" aria-pressed={!incoming} className={incoming ? "" : "a"} onClick={() => setIncoming(false)}>
           Ausgabe
